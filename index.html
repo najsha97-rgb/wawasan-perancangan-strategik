@@ -10,9 +10,9 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=5">
-  <script defer src="./data.js?v=5"></script>
-  <script defer src="./app.js?v=5"></script>
+  <link rel="stylesheet" href="./styles.css?v=6">
+  <script defer src="./data.js?v=6"></script>
+  <script defer src="./app.js?v=6"></script>
 </head>
 <body>
   <header class="topbar">
@@ -77,7 +77,13 @@
               <label for="subtopicSelect" class="sr-only">Pilih subtajuk</label>
               <select id="subtopicSelect" class="select-ctrl"></select>
             </div>
+            <div class="lang-mode-group" role="group" aria-label="Pilihan paparan bahasa">
+              <button type="button" class="lang-btn active" data-lang-mode="bilingual">Selari</button>
+              <button type="button" class="lang-btn" data-lang-mode="arabic">Arab</button>
+              <button type="button" class="lang-btn" data-lang-mode="malay">Melayu</button>
+            </div>
             <div class="toolbar-btns">
+              <button type="button" class="btn-outline active-toggle" id="btnTasykil" aria-pressed="true" title="Hidupkan atau sembunyikan baris tasykil Arab untuk latihan bacaan">Tasykil: HIDUP</button>
               <button type="button" class="btn-outline" id="btnViewMode" title="Tukar antara satu subtajuk atau penuh satu bab">Paparan: Satu Subtajuk</button>
               <button type="button" class="btn-outline" id="btnBookmark">☆ Tanda</button>
               <button type="button" class="btn-outline" id="btnPrevCh">← Sebelum</button>

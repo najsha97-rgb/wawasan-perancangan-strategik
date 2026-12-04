@@ -10,16 +10,30 @@
     fs: 'wawasan_fs_v2',
     pos: 'wawasan_pos_v2',
     mode: 'wawasan_mode_v2',
+    langMode: 'wawasan_lang_v6',
+    tasykil: 'wawasan_tasykil_v6',
     bookmark: 'wawasan_bm_v2',
   };
 
   let curChIdx = 0;
   let curStIdx = 0;
   let viewMode = localStorage.getItem(STORE.mode) === 'chapter' ? 'chapter' : 'subtopic';
+  let langMode = ['bilingual', 'arabic', 'malay'].includes(localStorage.getItem(STORE.langMode))
+    ? localStorage.getItem(STORE.langMode)
+    : 'bilingual';
+  let showTasykil = localStorage.getItem(STORE.tasykil) !== '0';
   let fontSize = Number(localStorage.getItem(STORE.fs) || 1.05);
   let bookmarkKey = localStorage.getItem(STORE.bookmark) || '';
   let infoCatFilter = 'all';
   const quizState = new Map();
+
+  function stripHarakat(text) {
+    return String(text || '').replace(/[\u064B-\u065F\u0670]/g, '');
+  }
+
+  function fmtAr(text) {
+    return showTasykil ? String(text || '') : stripHarakat(text);
+  }
 
   const fnByNum = new Map(DATA.footnotes.map(f => [f.num, f]));
 
@@ -205,14 +219,48 @@
     }
   }
 
-  function renderSubtopicCardHtml(st, ch, indexInCh) {
-    const blocksHtml = st.blocks.map(b => {
-      if (b.type === 'h3') return `<h4>${escapeHtml(b.text)}</h4>`;
-      if (b.type === 'quote') return `<blockquote>${formatInlineHtml(b.text)}</blockquote>`;
-      return `<p>${formatInlineHtml(b.text)}</p>`;
-    }).join('');
+  function renderMsBlock(b) {
+    if (b.type === 'h3') return `<h4>${escapeHtml(b.text)}</h4>`;
+    if (b.type === 'quote') return `<blockquote>${formatInlineHtml(b.text)}</blockquote>`;
+    return `<p>${formatInlineHtml(b.text)}</p>`;
+  }
 
-    const summaryHtml = st.summary ? `
+  function renderArBlock(b) {
+    const txt = escapeHtml(fmtAr(b.ar || ''));
+    if (b.type === 'h3') return `<h4>${txt}</h4>`;
+    if (b.type === 'quote') return `<blockquote>${txt}</blockquote>`;
+    return `<p>${txt}</p>`;
+  }
+
+  function renderSubtopicCardHtml(st, ch, indexInCh) {
+    const arBlocks = Array.isArray(st.arabicBlocks) ? st.arabicBlocks : [];
+    const hasAr = arBlocks.length > 0;
+    const effectiveMode = (langMode !== 'malay' && !hasAr) ? 'malay' : langMode;
+
+    let bodyContent = '';
+    if (effectiveMode === 'malay') {
+      bodyContent = `<div class="pane-malay">${st.blocks.map(renderMsBlock).join('')}</div>`;
+    } else if (effectiveMode === 'arabic') {
+      bodyContent = `<div class="pane-arabic arabic-solo" lang="ar" dir="rtl">${arBlocks.map(renderArBlock).join('')}</div>`;
+    } else if (arBlocks.length === st.blocks.length) {
+      // Paired row-by-row 1-to-1 alignment (Malay left | Arabic RTL right)
+      bodyContent = `<div class="bilingual-stream">${st.blocks.map((mb, i) => `
+        <div class="bilingual-pair">
+          <div class="pane-malay">${renderMsBlock(mb)}</div>
+          <div class="pane-arabic" lang="ar" dir="rtl">${renderArBlock(arBlocks[i])}</div>
+        </div>
+      `).join('')}</div>`;
+    } else {
+      // Side-by-side columns fallback if paragraph counts differ
+      bodyContent = `
+        <div class="bilingual-cols">
+          <div class="pane-malay">${st.blocks.map(renderMsBlock).join('')}</div>
+          <div class="pane-arabic" lang="ar" dir="rtl">${arBlocks.map(renderArBlock).join('')}</div>
+        </div>
+      `;
+    }
+
+    const summaryHtml = (effectiveMode !== 'arabic' && st.summary) ? `
       <details class="subtopic-summary-box">
         <summary>📌 Intisari Ringkas Subtajuk ${escapeHtml(st.num)}</summary>
         <p>${formatInlineHtml(st.summary)}</p>
@@ -220,13 +268,21 @@
       </details>
     ` : '';
 
+    const titleMsHtml = effectiveMode !== 'arabic'
+      ? `<h3 class="reading-box-title">${escapeHtml(st.title)}</h3>` : '';
+    const titleArHtml = (st.titleAr && effectiveMode !== 'malay')
+      ? `<div class="reading-box-title-ar" lang="ar" dir="rtl">${escapeHtml(fmtAr(st.titleAr))}</div>` : '';
+
     return `
       <div class="reading-box" id="${escapeHtml(st.id)}">
         <div class="reading-box-head">
-          <h3 class="reading-box-title">${escapeHtml(st.title)}</h3>
+          <div style="flex:1 1 240px;min-width:0">
+            ${titleMsHtml}
+            ${titleArHtml}
+          </div>
           <span class="sub-num-badge">Subtajuk ${escapeHtml(st.num)} (${indexInCh + 1}/${ch.subtopics.length}) · ${st.wordCount.toLocaleString('en-US')} kata</span>
         </div>
-        ${blocksHtml}
+        ${bodyContent}
         ${summaryHtml}
       </div>
     `;
@@ -251,8 +307,18 @@
       sel.append(opt);
     });
 
-    // Mode button label
+    // Mode & Tasykil button labels
     $('btnViewMode').textContent = viewMode === 'subtopic' ? 'Paparan: Satu Subtajuk' : 'Paparan: Penuh Bab';
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.langMode === langMode);
+    });
+    const tBtn = $('btnTasykil');
+    if (tBtn) {
+      tBtn.hidden = (langMode === 'malay');
+      tBtn.classList.toggle('active-toggle', showTasykil);
+      tBtn.setAttribute('aria-pressed', String(showTasykil));
+      tBtn.textContent = showTasykil ? 'Tasykil: HIDUP' : 'Tasykil: UJI BACAAN';
+    }
 
     // Bookmark UI
     const curKey = `${ch.id}:${st.id}`;
@@ -784,6 +850,23 @@
       try { localStorage.setItem(STORE.mode, viewMode); } catch {}
       loadPosition(curChIdx, curStIdx, false);
       showToast(viewMode === 'subtopic' ? 'Paparan satu subtajuk demi satu subtajuk aktif.' : 'Paparan penuh satu bab aktif.');
+    });
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        langMode = btn.dataset.langMode;
+        try { localStorage.setItem(STORE.langMode, langMode); } catch {}
+        loadPosition(curChIdx, curStIdx, false);
+        const lbl = langMode === 'bilingual' ? 'Selari (Melayu + Arab)' : (langMode === 'arabic' ? 'Teks Arab Sahaja' : 'Bahasa Melayu Sahaja');
+        showToast(`Mod paparan: ${lbl}`);
+      });
+    });
+
+    $('btnTasykil').addEventListener('click', () => {
+      showTasykil = !showTasykil;
+      try { localStorage.setItem(STORE.tasykil, showTasykil ? '1' : '0'); } catch {}
+      loadPosition(curChIdx, curStIdx, false);
+      showToast(showTasykil ? 'Tasykil penuh (berbaris) diaktifkan.' : 'Mod Uji Bacaan (tanpa baris) diaktifkan.');
     });
 
     $('btnBookmark').addEventListener('click', () => {
