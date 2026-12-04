@@ -6,13 +6,17 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#065f46">
   <title>Wawasan Perancangan Strategik Dakwah · Ru’an Takhṭīṭiyyah</title>
-  <meta name="description" content="Edisi Sempurna PWA kitab Ru'an Takhtitiyyah (Wawasan-Wawasan Perancangan Strategik Dakwah) karya Syeikh Muhammad Ahmad al-Rasyid rahimahullah — teks penuh disemak (51 subtajuk berasingan), 50 nota kaki interaktif, infografik visual & urutan penomboran, 30 mutiara kata Arab-BM, 30 glosari, pemetaan Ummah Fadhilah & PBI. Suntingan dan susunan web-WPA oleh: @Nagieb.SY.">
+  <meta name="description" content="Edisi Sempurna PWA Dwibahasa Arab–Melayu kitab Ru'an Takhtitiyyah (Wawasan-Wawasan Perancangan Strategik Dakwah) karya Syeikh Muhammad Ahmad al-Rasyid rahimahullah — 51 subtajuk berasingan (Selari, Arab Bertasykil Penuh & Melayu), 50 nota kaki interaktif, 2 poster infografik & 8 modul aliran, 30 mutiara kata Arab-BM, 30 glosari, pemetaan Ummah Fadhilah & PBI. Suntingan dan susunan web-WPA oleh: @Nagieb.SY.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Wawasan Perancangan Strategik Dakwah · Ru’an Takhṭīṭiyyah (Dwibahasa Arab–Melayu)">
+  <meta property="og:description" content="51 subtajuk bertasykil penuh (Selari, Arab & Melayu), 50 nota kaki, infografik berurutan, 30 mutiara kata hikmah, 30 glosari, serta pemetaan Ummah Fadhilah & PBI. Suntingan & susunan web-WPA oleh: @Nagieb.SY.">
+  <meta property="og:image" content="./icons/icon-512.png">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=6">
-  <script defer src="./data.js?v=6"></script>
-  <script defer src="./app.js?v=6"></script>
+  <link rel="stylesheet" href="./styles.css?v=7">
+  <script defer src="./data.js?v=7"></script>
+  <script defer src="./app.js?v=7"></script>
 </head>
 <body>
   <header class="topbar">
@@ -25,8 +29,10 @@
         </div>
       </div>
       <div class="top-actions">
+        <button type="button" class="icon-btn" id="btnBookmarksModal" title="Senarai subtajuk ditanda (★)" aria-label="Senarai Penanda">★ <span id="bmCountBadge">0</span></button>
         <button type="button" class="icon-btn" id="btnFontDec" title="Kecilkan teks bacaan" aria-label="Kecilkan teks">A-</button>
         <button type="button" class="icon-btn" id="btnFontInc" title="Besarkan teks bacaan" aria-label="Besarkan teks">A+</button>
+        <button type="button" class="icon-btn" id="btnPrint" title="Cetak halaman bacaan semasa untuk nota usrah" aria-label="Cetak halaman semasa">🖨️</button>
         <button type="button" class="icon-btn" id="btnTheme" title="Tukar tema Cerah / Gelap" aria-label="Tukar tema">◐</button>
         <button type="button" class="btn-install" id="btnInstall" hidden>Pasang PWA</button>
       </div>
@@ -54,16 +60,23 @@
         <div class="stats-strip" id="heroStats"></div>
       </div>
 
+      <div class="mobile-sidebar-bar">
+        <button type="button" class="btn-mobile-menu" id="btnToggleMobileMenu" aria-expanded="false" aria-controls="readerSidebar">
+          <span>☰ Senarai Bab &amp; 51 Subtajuk</span>
+          <span id="mobileMenuChevron">▾</span>
+        </button>
+      </div>
+
       <div class="reader-layout">
-        <aside class="chapter-sidebar" aria-label="Menu skroll bab dan subtajuk">
+        <aside class="chapter-sidebar collapsed-mobile" id="readerSidebar" aria-label="Menu skroll bab dan subtajuk">
           <div class="sidebar-card">
             <div class="sidebar-head">
               <strong>Kandungan &amp; Subtajuk (51)</strong>
-              <span class="badge-pill" id="bookmarkBadge" hidden>★ Ditanda</span>
+              <span class="badge-pill" id="bookmarkBadge" hidden>★ 0</span>
             </div>
             <label class="search-box">
-              <span class="sr-only">Cari perkataan dalam kitab</span>
-              <input type="search" id="readerSearch" placeholder="Cari teks seluruh kitab…">
+              <span class="sr-only">Cari teks Arab atau Melayu dalam kitab</span>
+              <input type="search" id="readerSearch" placeholder="Cari teks Melayu atau Arab (tanpa baris pun boleh)…">
             </label>
             <div id="searchResultsBox" class="search-results" hidden></div>
             <div class="sidebar-scroll-hint">Pilih bab untuk kembangkan subtajuk satu demi satu:</div>
@@ -84,12 +97,15 @@
             </div>
             <div class="toolbar-btns">
               <button type="button" class="btn-outline active-toggle" id="btnTasykil" aria-pressed="true" title="Hidupkan atau sembunyikan baris tasykil Arab untuk latihan bacaan">Tasykil: HIDUP</button>
+              <button type="button" class="btn-outline" id="btnSpeakSubtopic" title="Dengar bacaan teks Arab subtajuk ini (TTS Arab)">🔊 Dengar Arab</button>
               <button type="button" class="btn-outline" id="btnViewMode" title="Tukar antara satu subtajuk atau penuh satu bab">Paparan: Satu Subtajuk</button>
               <button type="button" class="btn-outline" id="btnBookmark">☆ Tanda</button>
-              <button type="button" class="btn-outline" id="btnPrevCh">← Sebelum</button>
-              <button type="button" class="btn-primary" id="btnNextCh">Seterusnya →</button>
+              <button type="button" class="btn-outline" id="btnPrevCh" title="Sebelumnya (Anak panah kiri ←)">← Sebelum</button>
+              <button type="button" class="btn-primary" id="btnNextCh" title="Seterusnya (Anak panah kanan →)">Seterusnya →</button>
             </div>
           </div>
+
+          <div id="arVoiceBar" class="ar-voice-bar" hidden></div>
 
           <div id="chapterBody" class="chapter-body"></div>
           <div id="chapterFootnotesBox" class="chapter-footnotes" hidden></div>
@@ -119,7 +135,7 @@
         <h2 id="sumSectionHeading">Ringkasan Menyeluruh Subtopik Bab (51)</h2>
         <div class="filter-row">
           <select id="sumChapterFilter" class="select-ctrl" aria-label="Pilih bab atau rumusan eksekutif"></select>
-          <input type="search" id="sumSearch" class="input-ctrl" placeholder="Cari subtopik atau kata kunci…">
+          <input type="search" id="sumSearch" class="input-ctrl" placeholder="Cari subtopik Melayu atau Arab…">
         </div>
       </div>
       <div id="execSummaryBox" class="exec-card" hidden></div>
@@ -132,7 +148,7 @@
         <h2>30 Mutiara Kata Hikmah Pilihan (Arab &amp; Melayu)</h2>
         <div class="filter-row">
           <select id="quoteChapterFilter" class="select-ctrl"></select>
-          <input type="search" id="quoteSearch" class="input-ctrl" placeholder="Cari kata hikmah…">
+          <input type="search" id="quoteSearch" class="input-ctrl" placeholder="Cari kata hikmah (Arab/BM)…">
         </div>
       </div>
       <div id="quotesMount" class="quotes-grid"></div>
@@ -208,6 +224,17 @@
     </div>
   </dialog>
 
+  <!-- MODAL PENANDA BERBILANG -->
+  <dialog id="bmDialog" class="fn-dialog">
+    <div class="fn-dialog-head">
+      <strong>★ Senarai Subtajuk Ditanda</strong>
+      <form method="dialog"><button class="icon-btn dialog-close" value="close" aria-label="Tutup">✕</button></form>
+    </div>
+    <div class="fn-dialog-body">
+      <div id="bmDialogList" class="bm-dialog-list"></div>
+    </div>
+  </dialog>
+
   <!-- MODAL LIGHTBOX INFOGRAFIK ZUM PENUH -->
   <dialog id="imgDialog" class="img-dialog">
     <div class="fn-dialog-head">
@@ -225,7 +252,7 @@
   <footer class="site-footer">
     <p><strong>Wawasan-Wawasan Perancangan Strategik Dakwah</strong> (<em>Ru’an Takhṭīṭiyyah</em>) · Karya Syeikh Muhammad Ahmad al-Rasyid <em>rahimahullah</em></p>
     <p class="footer-credit">Suntingan dan susunan web-WPA oleh: <strong>@Nagieb.SY</strong></p>
-    <p class="muted">Edisi Sempurna Terjemahan &amp; Kajian Ilmiah · Ummah Fadhilah, Kuasa Nasional &amp; Peradaban Baru Islam (PBI)</p>
+    <p class="muted">Edisi Sempurna Dwibahasa Arab–Melayu · Ummah Fadhilah, Kuasa Nasional &amp; Peradaban Baru Islam (PBI)</p>
   </footer>
 </body>
 </html>

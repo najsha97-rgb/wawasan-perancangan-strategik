@@ -12,7 +12,10 @@
     mode: 'wawasan_mode_v2',
     langMode: 'wawasan_lang_v6',
     tasykil: 'wawasan_tasykil_v6',
-    bookmark: 'wawasan_bm_v2',
+    bookmarks: 'wawasan_bms_v7',
+    legacyBookmark: 'wawasan_bm_v2',
+    arVoice: 'wawasan_ar_voice_v7',
+    ttsRate: 'wawasan_tts_rate_v7',
   };
 
   let curChIdx = 0;
@@ -23,12 +26,67 @@
     : 'bilingual';
   let showTasykil = localStorage.getItem(STORE.tasykil) !== '0';
   let fontSize = Number(localStorage.getItem(STORE.fs) || 1.05);
-  let bookmarkKey = localStorage.getItem(STORE.bookmark) || '';
+  let bookmarks = loadBookmarks();
+  let selectedArVoice = localStorage.getItem(STORE.arVoice) || '';
+  let ttsRate = Number(localStorage.getItem(STORE.ttsRate) || 0.95);
+  let ttsSessionId = 0;
+  let isSpeakingSubtopic = false;
+  let speakingQuoteNo = null;
   let infoCatFilter = 'all';
   const quizState = new Map();
 
+  function loadBookmarks() {
+    try {
+      const raw = localStorage.getItem(STORE.bookmarks);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr.filter(x => typeof x === 'string');
+      }
+      const legacy = localStorage.getItem(STORE.legacyBookmark);
+      return legacy ? [legacy] : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveBookmarks() {
+    try { localStorage.setItem(STORE.bookmarks, JSON.stringify(bookmarks)); } catch {}
+    syncBookmarkCounters();
+  }
+
+  function syncBookmarkCounters() {
+    const n = bookmarks.length;
+    if ($('bmCountBadge')) $('bmCountBadge').textContent = String(n);
+    if ($('bookmarkBadge')) {
+      $('bookmarkBadge').textContent = `★ ${n}`;
+      $('bookmarkBadge').hidden = n === 0;
+    }
+  }
+
   function stripHarakat(text) {
     return String(text || '').replace(/[\u064B-\u065F\u0670]/g, '');
+  }
+
+  function normalizeSearchText(text) {
+    return stripHarakat(text)
+      .replace(/\u0640/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي')
+      .replace(/[āĀ]/g, 'a')
+      .replace(/[īĪ]/g, 'i')
+      .replace(/[ūŪ]/g, 'u')
+      .replace(/[ṣṢ]/g, 's')
+      .replace(/[ḍḌ]/g, 'd')
+      .replace(/[ṭṬ]/g, 't')
+      .replace(/[ẓẒ]/g, 'z')
+      .replace(/[ḥḤ]/g, 'h')
+      .replace(/[‘’'ʻ`]/g, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   function fmtAr(text) {
@@ -63,6 +121,213 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function formatArHtml(text) {
+    const html = escapeHtml(fmtAr(text));
+    return html.replace(/(﴿[^﴾]+﴾)/g, '<span class="quran-verse">$1</span>');
+  }
+
+  function closeMobileSidebar() {
+    const sb = $('readerSidebar');
+    const btn = $('btnToggleMobileMenu');
+    const chev = $('mobileMenuChevron');
+    if (sb && !sb.classList.contains('collapsed-mobile')) {
+      sb.classList.add('collapsed-mobile');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      if (chev) chev.textContent = '▾';
+    }
+  }
+
+  // ── ARABIC TTS ENGINE ──────────────────────────────────────────────────
+  function getArabicVoices() {
+    if (!('speechSynthesis' in window)) return [];
+    return window.speechSynthesis.getVoices().filter(v => {
+      const lang = (v.lang || '').toLowerCase().replace('_', '-');
+      const name = (v.name || '').toLowerCase();
+      return lang.startsWith('ar') || /arabic|hamed|zariyah|shakir|naayf|tariq|salma/.test(name);
+    });
+  }
+
+  function pickArabicVoice() {
+    const list = getArabicVoices();
+    if (!list.length) return null;
+    if (selectedArVoice) {
+      const match = list.find(v => v.name === selectedArVoice);
+      if (match) return match;
+    }
+    return list.find(v => /hamed/i.test(v.name) && /natural|online/i.test(v.name))
+      || list.find(v => /hamed|naayf|tariq|shakir/i.test(v.name))
+      || list.find(v => (v.lang || '').toLowerCase().replace('_', '-') === 'ar-sa')
+      || list[0];
+  }
+
+  function syncSpeakButtons() {
+    const btn = $('btnSpeakSubtopic');
+    if (btn) {
+      btn.textContent = isSpeakingSubtopic ? '⏹ Henti Bacaan' : '🔊 Dengar Arab';
+      btn.classList.toggle('active-toggle', isSpeakingSubtopic);
+    }
+    document.querySelectorAll('.quote-speak').forEach(b => {
+      const active = speakingQuoteNo === Number(b.dataset.qno);
+      b.textContent = active ? '⏹ Henti' : '🔊 Dengar';
+      b.classList.toggle('active-toggle', active);
+    });
+  }
+
+  function stopArabicSpeech() {
+    ttsSessionId++;
+    isSpeakingSubtopic = false;
+    speakingQuoteNo = null;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+    syncSpeakButtons();
+  }
+
+  function splitSpeechChunks(text) {
+    const cleaned = String(text || '').replace(/[﴿﴾«»•]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!cleaned) return [];
+    const parts = cleaned.split(/(?<=[.!?؟،:;])\s+/);
+    const out = [];
+    for (const p of parts) {
+      if (p.length <= 210) {
+        out.push(p);
+      } else {
+        const words = p.split(' ');
+        let buf = '';
+        for (const w of words) {
+          if ((buf + ' ' + w).length > 200) {
+            if (buf) out.push(buf.trim());
+            buf = w;
+          } else {
+            buf = buf ? `${buf} ${w}` : w;
+          }
+        }
+        if (buf) out.push(buf.trim());
+      }
+    }
+    return out;
+  }
+
+  function speakArabicTexts(texts, modeInfo) {
+    if (!('speechSynthesis' in window)) {
+      showToast('Pelayar ini tidak menyokong bacaan suara Arab.');
+      return;
+    }
+    const voice = pickArabicVoice();
+    if (!voice) {
+      showToast('Suara Arab (ar-SA) belum ditemui. Cuba Microsoft Edge atau pasang pek bahasa Arab Windows.');
+      return;
+    }
+    stopArabicSpeech();
+    const chunks = texts.flatMap(splitSpeechChunks);
+    if (!chunks.length) return;
+
+    const myId = ++ttsSessionId;
+    if (modeInfo.type === 'subtopic') isSpeakingSubtopic = true;
+    if (modeInfo.type === 'quote') speakingQuoteNo = modeInfo.qno;
+    syncSpeakButtons();
+
+    let idx = 0;
+    const next = () => {
+      if (myId !== ttsSessionId || idx >= chunks.length) {
+        if (myId === ttsSessionId) {
+          isSpeakingSubtopic = false;
+          speakingQuoteNo = null;
+          syncSpeakButtons();
+        }
+        return;
+      }
+      const u = new SpeechSynthesisUtterance(chunks[idx++]);
+      u.voice = voice;
+      u.lang = voice.lang || 'ar-SA';
+      u.rate = ttsRate;
+      u.onend = next;
+      u.onerror = () => {
+        if (myId === ttsSessionId) stopArabicSpeech();
+      };
+      window.speechSynthesis.speak(u);
+    };
+    next();
+  }
+
+  function renderVoiceBar() {
+    const bar = $('arVoiceBar');
+    if (!bar) return;
+    const voices = getArabicVoices();
+    const chosen = pickArabicVoice();
+    if (!('speechSynthesis' in window) || langMode === 'malay') {
+      bar.hidden = true;
+      return;
+    }
+    bar.hidden = false;
+    if (!voices.length) {
+      bar.innerHTML = '<span>ℹ️ Untuk bacaan suara Arab Fusha (<em>ar-SA</em>), buka di <strong>Microsoft Edge</strong> atau aktifkan suara bahasa Arab pada peranti anda.</span>';
+      return;
+    }
+    const opts = voices.map(v => {
+      const label = v.name.replace(/Microsoft |Online \(Natural\) - /g, '');
+      const sel = chosen && v.name === chosen.name ? 'selected' : '';
+      return `<option value="${escapeHtml(v.name)}" ${sel}>${escapeHtml(label)} (${escapeHtml(v.lang)})</option>`;
+    }).join('');
+    const rates = [0.85, 0.95, 1.1];
+    const rateOpts = rates.map(r => `<option value="${r}" ${ttsRate === r ? 'selected' : ''}>${r === 0.85 ? 'Perlahan' : r === 0.95 ? 'Biasa' : 'Pantas'} (${r}x)</option>`).join('');
+    bar.innerHTML = `
+      <span>🎙️ <strong>Suara Arab:</strong></span>
+      <select id="selArVoice" aria-label="Pilih suara Arab">${opts}</select>
+      <select id="selArRate" aria-label="Kelajuan bacaan">${rateOpts}</select>
+    `;
+    $('selArVoice').addEventListener('change', e => {
+      selectedArVoice = e.target.value;
+      try { localStorage.setItem(STORE.arVoice, selectedArVoice); } catch {}
+    });
+    $('selArRate').addEventListener('change', e => {
+      ttsRate = Number(e.target.value) || 0.95;
+      try { localStorage.setItem(STORE.ttsRate, String(ttsRate)); } catch {}
+    });
+  }
+
+  function openBookmarksModal() {
+    const listEl = $('bmDialogList');
+    if (!bookmarks.length) {
+      listEl.innerHTML = '<p class="muted" style="margin:6px 0">Belum ada subtajuk yang ditanda. Klik butang <strong>☆ Tanda</strong> di mana-mana subtajuk untuk menyimpannya di sini.</p>';
+    } else {
+      listEl.innerHTML = bookmarks.map(key => {
+        const [cid, sid] = key.split(':');
+        const ci = DATA.chapters.findIndex(c => c.id === cid);
+        if (ci < 0) return '';
+        const ch = DATA.chapters[ci];
+        const si = ch.subtopics.findIndex(s => s.id === sid);
+        if (si < 0) return '';
+        const st = ch.subtopics[si];
+        return `
+          <div class="bm-row">
+            <button type="button" class="bm-jump-btn" data-bm-ci="${ci}" data-bm-si="${si}">
+              ${escapeHtml(st.num)} · ${escapeHtml(st.title)}
+              <small>${escapeHtml(ch.title)}</small>
+            </button>
+            <button type="button" class="icon-btn dialog-close" data-bm-del="${escapeHtml(key)}" title="Buang penanda">✕</button>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.bm-jump-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          $('bmDialog').close();
+          jumpToReader(Number(btn.dataset.bmCi), Number(btn.dataset.bmSi));
+        });
+      });
+      listEl.querySelectorAll('[data-bm-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          bookmarks = bookmarks.filter(k => k !== btn.dataset.bmDel);
+          saveBookmarks();
+          openBookmarksModal();
+          loadPosition(curChIdx, curStIdx, false);
+        });
+      });
+    }
+    $('bmDialog').showModal();
   }
 
   function formatInlineHtml(text) {
@@ -180,7 +445,7 @@
                 <li>
                   <button type="button" class="subtopic-nav-btn ${isAct ? 'active' : ''}" data-ch-idx="${ci}" data-st-idx="${si}">
                     <span class="st-num-pill">${escapeHtml(st.num)}</span>
-                    <span>${escapeHtml(st.title)}${bookmarkKey === key ? ' ★' : ''}</span>
+                    <span>${escapeHtml(st.title)}${bookmarks.includes(key) ? ' ★' : ''}</span>
                   </button>
                 </li>
               `;
@@ -209,6 +474,7 @@
     ul.querySelectorAll('.subtopic-nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         loadPosition(Number(btn.dataset.chIdx), Number(btn.dataset.stIdx), true);
+        if (window.innerWidth <= 900) closeMobileSidebar();
       });
     });
 
@@ -226,7 +492,7 @@
   }
 
   function renderArBlock(b) {
-    const txt = escapeHtml(fmtAr(b.ar || ''));
+    const txt = formatArHtml(b.ar || '');
     if (b.type === 'h3') return `<h4>${txt}</h4>`;
     if (b.type === 'quote') return `<blockquote>${txt}</blockquote>`;
     return `<p>${txt}</p>`;
@@ -289,6 +555,7 @@
   }
 
   function loadPosition(ci, si = 0, scrollTop = false) {
+    stopArabicSpeech();
     const pos = clampPos(ci, si);
     curChIdx = pos.c;
     curStIdx = pos.s;
@@ -319,11 +586,16 @@
       tBtn.setAttribute('aria-pressed', String(showTasykil));
       tBtn.textContent = showTasykil ? 'Tasykil: HIDUP' : 'Tasykil: UJI BACAAN';
     }
+    const spkBtn = $('btnSpeakSubtopic');
+    if (spkBtn) spkBtn.hidden = (langMode === 'malay');
+    renderVoiceBar();
 
-    // Bookmark UI
+    // Multi-Bookmark UI
     const curKey = `${ch.id}:${st.id}`;
-    $('btnBookmark').textContent = bookmarkKey === curKey ? '★ Ditanda' : '☆ Tanda';
-    $('bookmarkBadge').hidden = !bookmarkKey;
+    const isBm = bookmarks.includes(curKey);
+    $('btnBookmark').textContent = isBm ? '★ Ditanda' : '☆ Tanda';
+    $('btnBookmark').classList.toggle('active-toggle', isBm);
+    syncBookmarkCounters();
 
     // Prev / Next state + labels
     const prevPos = getAdjacentPos(-1);
@@ -388,7 +660,7 @@
     const inp = $('readerSearch');
     const box = $('searchResultsBox');
     inp.addEventListener('input', () => {
-      const q = inp.value.trim().toLowerCase();
+      const q = normalizeSearchText(inp.value);
       if (q.length < 2) {
         box.hidden = true;
         box.replaceChildren();
@@ -397,21 +669,32 @@
       const hits = [];
       DATA.chapters.forEach((ch, ci) => {
         ch.subtopics.forEach((st, si) => {
-          if (hits.length >= 18) return;
+          if (hits.length >= 20) return;
+          if (normalizeSearchText(`${st.title} ${st.titleAr || ''}`).includes(q)) {
+            hits.push({ ci, si, label: `${st.num} · ${st.title}`, snippet: st.titleAr || st.title });
+            return;
+          }
           for (const b of st.blocks) {
-            const pos = b.text.toLowerCase().indexOf(q);
-            if (pos !== -1) {
-              const start = Math.max(0, pos - 28);
+            if (normalizeSearchText(b.text).includes(q)) {
+              const rawPos = b.text.toLowerCase().indexOf(q);
+              const start = rawPos > 0 ? Math.max(0, rawPos - 28) : 0;
               const snippet = (start > 0 ? '…' : '') + b.text.slice(start, start + 105) + '…';
               hits.push({ ci, si, label: `${st.num} · ${st.title}`, snippet });
-              break;
+              return;
+            }
+          }
+          for (const ab of (st.arabicBlocks || [])) {
+            if (normalizeSearchText(ab.ar).includes(q)) {
+              const plain = stripHarakat(ab.ar);
+              hits.push({ ci, si, label: `${st.num} · ${st.title}`, snippet: plain.slice(0, 105) + '…' });
+              return;
             }
           }
         });
       });
       box.hidden = false;
       if (!hits.length) {
-        box.innerHTML = '<div class="muted" style="padding:6px;font-size:0.8rem">Tiada padanan ditemui.</div>';
+        box.innerHTML = '<div class="muted" style="padding:6px;font-size:0.8rem">Tiada padanan Melayu atau Arab ditemui.</div>';
         return;
       }
       box.innerHTML = hits.map(h =>
@@ -421,6 +704,7 @@
         btn.addEventListener('click', () => {
           loadPosition(Number(btn.dataset.ci), Number(btn.dataset.si), true);
           box.hidden = true;
+          if (window.innerWidth <= 900) closeMobileSidebar();
         });
       });
     });
@@ -560,7 +844,7 @@
 
     const draw = () => {
       const chId = sel.value;
-      const q = $('sumSearch').value.trim().toLowerCase();
+      const q = normalizeSearchText($('sumSearch').value);
       const mount = $('summariesMount');
       const heading = $('sumSectionHeading');
 
@@ -587,7 +871,7 @@
       DATA.chapters.forEach((ch, ci) => {
         if (chId !== 'all' && chId !== 'exec' && ch.id !== chId) return;
         ch.subtopics.forEach((st, si) => {
-          const hay = `${ch.title} ${st.num} ${st.title} ${st.summary} ${(st.keyPoints || []).join(' ')}`.toLowerCase();
+          const hay = normalizeSearchText(`${ch.title} ${st.num} ${st.title} ${st.titleAr || ''} ${st.summary} ${(st.keyPoints || []).join(' ')}`);
           if (q && !hay.includes(q)) return;
           cards.push(`
             <article class="sum-card">
@@ -621,10 +905,10 @@
 
     const draw = () => {
       const cf = sel.value;
-      const q = $('quoteSearch').value.trim().toLowerCase();
+      const q = normalizeSearchText($('quoteSearch').value);
       const list = DATA.quotes.filter(it => {
         if (cf !== 'all' && it.chapter !== cf) return false;
-        if (q && !`${it.title} ${it.chapter} ${it.ar} ${it.ms}`.toLowerCase().includes(q)) return false;
+        if (q && !normalizeSearchText(`${it.title} ${it.chapter} ${it.ar} ${it.ms}`).includes(q)) return false;
         return true;
       });
       const mount = $('quotesMount');
@@ -634,13 +918,28 @@
             <strong>${String(it.no).padStart(2, '0')}. ${escapeHtml(it.title)}</strong>
             <span class="quote-ch">${escapeHtml(it.chapter)}</span>
           </div>
-          <div class="quote-ar" lang="ar" dir="rtl">${escapeHtml(it.ar)}</div>
+          <div class="quote-ar" lang="ar" dir="rtl">${formatArHtml(it.ar)}</div>
           <p class="quote-ms">“${escapeHtml(it.ms.replace(/^[“"]|[”"]$/g, ''))}”</p>
-          <button type="button" class="quote-copy" data-qno="${it.no}">Salin Arab + BM</button>
+          <div class="quote-actions">
+            <button type="button" class="quote-copy quote-speak" data-qno="${it.no}">🔊 Dengar</button>
+            <button type="button" class="quote-copy" data-qno="${it.no}">Salin Arab + BM</button>
+          </div>
         </article>
       `).join('') || '<p class="muted">Tiada mutiara kata sepadan.</p>';
 
-      mount.querySelectorAll('.quote-copy').forEach(btn => {
+      mount.querySelectorAll('.quote-speak').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qno = Number(btn.dataset.qno);
+          if (speakingQuoteNo === qno) {
+            stopArabicSpeech();
+            return;
+          }
+          const item = DATA.quotes.find(x => x.no === qno);
+          if (item) speakArabicTexts([item.ar], { type: 'quote', qno });
+        });
+      });
+
+      mount.querySelectorAll('.quote-copy:not(.quote-speak)').forEach(btn => {
         btn.addEventListener('click', async () => {
           const item = DATA.quotes.find(x => x.no === Number(btn.dataset.qno));
           if (!item) return;
@@ -662,8 +961,8 @@
   // ── TAB 5: 30 GLOSSARY ──────────────────────────────────────────────────
   function renderGlossary() {
     const draw = () => {
-      const q = $('glossarySearch').value.trim().toLowerCase();
-      const list = DATA.glossary.filter(g => !q || `${g.termAr} ${g.translit} ${g.standard} ${g.context}`.toLowerCase().includes(q));
+      const q = normalizeSearchText($('glossarySearch').value);
+      const list = DATA.glossary.filter(g => !q || normalizeSearchText(`${g.termAr} ${g.translit} ${g.standard} ${g.context}`).includes(q));
       $('glossaryMount').innerHTML = list.map(g => `
         <article class="gl-card">
           <div class="gl-ar" lang="ar" dir="rtl">${escapeHtml(g.termAr)}</div>
@@ -798,10 +1097,10 @@
   function renderFootnotesMaster() {
     const draw = () => {
       const orig = $('fnOriginFilter').value;
-      const q = $('fnSearch').value.trim().toLowerCase();
+      const q = normalizeSearchText($('fnSearch').value);
       const list = DATA.footnotes.filter(f => {
         if (orig !== 'all' && f.origin !== orig) return false;
-        if (q && !`${f.num} ${f.chapter} ${f.text}`.toLowerCase().includes(q)) return false;
+        if (q && !normalizeSearchText(`${f.num} ${f.chapter} ${f.text}`).includes(q)) return false;
         return true;
       });
       $('footnotesMount').innerHTML = list.map(f => `
@@ -829,10 +1128,21 @@
     });
     $('btnFontInc').addEventListener('click', () => applyFontSize(fontSize + 0.08));
     $('btnFontDec').addEventListener('click', () => applyFontSize(fontSize - 0.08));
+    $('btnPrint').addEventListener('click', () => window.print());
+    $('btnBookmarksModal').addEventListener('click', openBookmarksModal);
+    $('bookmarkBadge').addEventListener('click', openBookmarksModal);
+
+    $('btnToggleMobileMenu').addEventListener('click', () => {
+      const sb = $('readerSidebar');
+      const collapsed = sb.classList.toggle('collapsed-mobile');
+      $('btnToggleMobileMenu').setAttribute('aria-expanded', String(!collapsed));
+      $('mobileMenuChevron').textContent = collapsed ? '▾' : '▴';
+    });
 
     // Tabs
     document.querySelectorAll('.nav-tab').forEach(tab => {
       tab.addEventListener('click', () => {
+        stopArabicSpeech();
         switchTab(tab.dataset.tab);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
@@ -869,14 +1179,25 @@
       showToast(showTasykil ? 'Tasykil penuh (berbaris) diaktifkan.' : 'Mod Uji Bacaan (tanpa baris) diaktifkan.');
     });
 
+    $('btnSpeakSubtopic').addEventListener('click', () => {
+      if (isSpeakingSubtopic) {
+        stopArabicSpeech();
+        return;
+      }
+      const st = DATA.chapters[curChIdx].subtopics[curStIdx];
+      const arTexts = [st.titleAr || '', ...(st.arabicBlocks || []).map(b => b.ar)].filter(Boolean);
+      speakArabicTexts(arTexts, { type: 'subtopic' });
+    });
+
     $('btnBookmark').addEventListener('click', () => {
       const ch = DATA.chapters[curChIdx];
       const st = ch.subtopics[curStIdx];
       const key = `${ch.id}:${st.id}`;
-      bookmarkKey = (bookmarkKey === key) ? '' : key;
-      try { localStorage.setItem(STORE.bookmark, bookmarkKey); } catch {}
+      const exists = bookmarks.includes(key);
+      bookmarks = exists ? bookmarks.filter(k => k !== key) : [...bookmarks, key];
+      saveBookmarks();
       loadPosition(curChIdx, curStIdx, false);
-      showToast(bookmarkKey ? `Subtajuk ${st.num} berjaya ditanda (★)!` : 'Penanda dibuang.');
+      showToast(exists ? `Penanda Subtajuk ${st.num} dibuang.` : `Subtajuk ${st.num} ditambah ke penanda (★)!`);
     });
 
     const goPrev = () => { const p = getAdjacentPos(-1); if (p) loadPosition(p.c, p.s, true); };
@@ -886,14 +1207,30 @@
     $('btnPrevChBot').addEventListener('click', goPrev);
     $('btnNextChBot').addEventListener('click', goNext);
 
+    // Keyboard arrow navigation in reader tab
+    document.addEventListener('keydown', e => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (['INPUT', 'TEXTAREA', 'SELECT', 'OPTION'].includes(tag)) return;
+      if (document.querySelector('dialog[open]')) return;
+      const readerPanel = $('panel-reader');
+      if (!readerPanel || readerPanel.hidden) return;
+      if (e.key === 'ArrowLeft') goPrev();
+      else if (e.key === 'ArrowRight') goNext();
+    });
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.addEventListener('voiceschanged', renderVoiceBar);
+    }
+
     $('btnResetQuiz').addEventListener('click', () => {
       quizState.clear();
       renderQuiz();
       showToast('Kuiz diset semula.');
     });
 
-    // Backdrop close for both dialogs
-    for (const dlgId of ['fnDialog', 'imgDialog']) {
+    // Backdrop close for all dialogs
+    for (const dlgId of ['fnDialog', 'bmDialog', 'imgDialog']) {
       $(dlgId).addEventListener('click', e => {
         if (e.target === $(dlgId)) $(dlgId).close();
       });
