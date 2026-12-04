@@ -1,0 +1,15 @@
+{
+  "name": "Wawasan Perancangan Strategik Dakwah (Ru'an Takhtitiyyah)",
+  "short_name": "Wawasan Dakwah",
+  "description": "Edisi Sempurna kitab Ru'an Takhtitiyyah karya Syeikh Muhammad Ahmad al-Rasyid rahimahullah — teks penuh disemak, 50 nota kaki interaktif, 51 ringkasan subtopik, 28 mutiara kata Arab-BM, 30 glosari & pemetaan Ummah Fadhilah + PBI.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f8f6f1",
+  "theme_color": "#065f46",
+  "lang": "ms",
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

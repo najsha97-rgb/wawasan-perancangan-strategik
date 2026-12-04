@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#065f46">
+  <title>Wawasan Perancangan Strategik Dakwah · Ru’an Takhṭīṭiyyah</title>
+  <meta name="description" content="Edisi Sempurna PWA kitab Ru'an Takhtitiyyah (Wawasan-Wawasan Perancangan Strategik Dakwah) karya Syeikh Muhammad Ahmad al-Rasyid rahimahullah — teks penuh disemak (51 subtajuk berasingan), 50 nota kaki interaktif, infografik visual & urutan penomboran, 30 mutiara kata Arab-BM, 30 glosari, pemetaan Ummah Fadhilah & PBI. Suntingan dan susunan web-WPA oleh: @Nagieb.SY.">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css?v=5">
+  <script defer src="./data.js?v=5"></script>
+  <script defer src="./app.js?v=5"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="./icons/icon.svg" alt="" width="38" height="38" class="brand-icon">
+        <div class="brand-text">
+          <div class="brand-ar" lang="ar" dir="rtl">رُؤًى تَخْطِيطِيَّةٌ</div>
+          <h1 class="brand-title">Wawasan Perancangan Strategik Dakwah</h1>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="btnFontDec" title="Kecilkan teks bacaan" aria-label="Kecilkan teks">A-</button>
+        <button type="button" class="icon-btn" id="btnFontInc" title="Besarkan teks bacaan" aria-label="Besarkan teks">A+</button>
+        <button type="button" class="icon-btn" id="btnTheme" title="Tukar tema Cerah / Gelap" aria-label="Tukar tema">◐</button>
+        <button type="button" class="btn-install" id="btnInstall" hidden>Pasang PWA</button>
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="Navigasi modul">
+      <button type="button" class="nav-tab active" data-tab="reader">📖 Pembaca Kitab (51)</button>
+      <button type="button" class="nav-tab" data-tab="infographics">📊 Infografik (2+8)</button>
+      <button type="button" class="nav-tab" data-tab="summaries">🗂️ Ringkasan (51)</button>
+      <button type="button" class="nav-tab" data-tab="quotes">✨ Mutiara Kata (30)</button>
+      <button type="button" class="nav-tab" data-tab="glossary">📚 Glosari (30)</button>
+      <button type="button" class="nav-tab" data-tab="ufpbi">🏛️ Ummah Fadhilah &amp; PBI</button>
+      <button type="button" class="nav-tab" data-tab="quiz">📝 Kuiz (15)</button>
+      <button type="button" class="nav-tab" data-tab="footnotes">📎 Nota Kaki &amp; Ringkasan</button>
+    </nav>
+  </header>
+
+  <main class="container" id="mainRoot">
+    <!-- TAB 1: PEMBACA KITAB PENUH (PISAH SATU-SATU SUBTAJUK) -->
+    <section class="tab-panel active" id="panel-reader" aria-label="Pembaca Kitab Penuh">
+      <div class="hero-card">
+        <div class="hero-ar" lang="ar" dir="rtl">رُؤًى تَخْطِيطِيَّةٌ · هَمْسٌ صَرِيحٌ وَأَذَانٌ فَصِيحٌ مَعاً</div>
+        <p class="hero-sub">Karya Asal: <strong>Syeikh Muhammad Ahmad al-Rasyid <em>rahimahullah</em></strong> · Siri Menghidupkan Semula Fikah Dakwah</p>
+        <p class="hero-credit">Suntingan dan susunan web-WPA oleh: <strong>@Nagieb.SY</strong></p>
+        <div class="stats-strip" id="heroStats"></div>
+      </div>
+
+      <div class="reader-layout">
+        <aside class="chapter-sidebar" aria-label="Menu skroll bab dan subtajuk">
+          <div class="sidebar-card">
+            <div class="sidebar-head">
+              <strong>Kandungan &amp; Subtajuk (51)</strong>
+              <span class="badge-pill" id="bookmarkBadge" hidden>★ Ditanda</span>
+            </div>
+            <label class="search-box">
+              <span class="sr-only">Cari perkataan dalam kitab</span>
+              <input type="search" id="readerSearch" placeholder="Cari teks seluruh kitab…">
+            </label>
+            <div id="searchResultsBox" class="search-results" hidden></div>
+            <div class="sidebar-scroll-hint">Pilih bab untuk kembangkan subtajuk satu demi satu:</div>
+            <ul class="chapter-list" id="chapterList"></ul>
+          </div>
+        </aside>
+
+        <article class="reader-article" id="readerArticle">
+          <div class="article-toolbar">
+            <div class="subtopic-jump-wrap">
+              <label for="subtopicSelect" class="sr-only">Pilih subtajuk</label>
+              <select id="subtopicSelect" class="select-ctrl"></select>
+            </div>
+            <div class="toolbar-btns">
+              <button type="button" class="btn-outline" id="btnViewMode" title="Tukar antara satu subtajuk atau penuh satu bab">Paparan: Satu Subtajuk</button>
+              <button type="button" class="btn-outline" id="btnBookmark">☆ Tanda</button>
+              <button type="button" class="btn-outline" id="btnPrevCh">← Sebelum</button>
+              <button type="button" class="btn-primary" id="btnNextCh">Seterusnya →</button>
+            </div>
+          </div>
+
+          <div id="chapterBody" class="chapter-body"></div>
+          <div id="chapterFootnotesBox" class="chapter-footnotes" hidden></div>
+
+          <nav class="article-footer-nav" aria-label="Navigasi subtajuk sebelum dan seterusnya">
+            <button type="button" class="pager-btn pager-prev" id="btnPrevChBot">
+              <span class="pager-kicker">← SEBELUMNYA</span>
+              <span class="pager-title" id="prevSubTitle">—</span>
+            </button>
+            <button type="button" class="pager-btn pager-next" id="btnNextChBot">
+              <span class="pager-kicker">SETERUSNYA →</span>
+              <span class="pager-title" id="nextSubTitle">—</span>
+            </button>
+          </nav>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 2: INFOGRAFIK VISUAL & ALIRAN PENOMBORAN SUBTAJUK -->
+    <section class="tab-panel" id="panel-infographics" hidden aria-label="Infografik Visual dan Aliran Penomboran">
+      <div id="infographicsMount"></div>
+    </section>
+
+    <!-- TAB 3: RINGKASAN MENYELURUH BAB & 51 SUBTOPIK -->
+    <section class="tab-panel" id="panel-summaries" hidden aria-label="Ringkasan Subtopik">
+      <div class="section-head">
+        <h2 id="sumSectionHeading">Ringkasan Menyeluruh Subtopik Bab (51)</h2>
+        <div class="filter-row">
+          <select id="sumChapterFilter" class="select-ctrl" aria-label="Pilih bab atau rumusan eksekutif"></select>
+          <input type="search" id="sumSearch" class="input-ctrl" placeholder="Cari subtopik atau kata kunci…">
+        </div>
+      </div>
+      <div id="execSummaryBox" class="exec-card" hidden></div>
+      <div id="summariesMount" class="summaries-grid"></div>
+    </section>
+
+    <!-- TAB 4: 30 MUTIARA KATA HIKMAH -->
+    <section class="tab-panel" id="panel-quotes" hidden aria-label="Mutiara Kata Hikmah">
+      <div class="section-head">
+        <h2>30 Mutiara Kata Hikmah Pilihan (Arab &amp; Melayu)</h2>
+        <div class="filter-row">
+          <select id="quoteChapterFilter" class="select-ctrl"></select>
+          <input type="search" id="quoteSearch" class="input-ctrl" placeholder="Cari kata hikmah…">
+        </div>
+      </div>
+      <div id="quotesMount" class="quotes-grid"></div>
+    </section>
+
+    <!-- TAB 5: GLOSARI 30 ISTILAH -->
+    <section class="tab-panel" id="panel-glossary" hidden aria-label="Glosari Istilah Utama">
+      <div class="section-head">
+        <h2>Glosari 30 Istilah Utama Dakwah &amp; Perancangan Strategik</h2>
+        <div class="filter-row">
+          <input type="search" id="glossarySearch" class="input-ctrl" placeholder="Cari istilah Arab, transliterasi atau makna…">
+        </div>
+      </div>
+      <div id="glossaryMount" class="glossary-grid"></div>
+    </section>
+
+    <!-- TAB 6: SUMBANGAN UMMAH FADHILAH, 8 TONGGAK KUASA NASIONAL & PBI -->
+    <section class="tab-panel" id="panel-ufpbi" hidden aria-label="Sumbangan Ummah Fadhilah dan PBI">
+      <div id="ufpbiMount"></div>
+    </section>
+
+    <!-- TAB 7: KUIZ ULANGKAJI -->
+    <section class="tab-panel" id="panel-quiz" hidden aria-label="Kuiz Ulangkaji">
+      <div class="section-head">
+        <h2>Kuiz Ulangkaji Strategik (15 Soalan)</h2>
+        <div class="filter-row">
+          <span class="score-pill" id="quizScorePill">Skor: 0 / 15</span>
+          <button type="button" class="btn-outline" id="btnResetQuiz">Mula Semula ↻</button>
+        </div>
+      </div>
+      <div id="quizMount" class="quiz-list"></div>
+    </section>
+
+    <!-- TAB 8: NOTA KAKI INDUK & MUAT TURUN RINGKASAN EKSKLUSIF -->
+    <section class="tab-panel" id="panel-footnotes" hidden aria-label="Nota Kaki dan Muat Turun Ringkasan">
+      <div class="section-head">
+        <h2>Senarai Lengkap 50 Nota Kaki &amp; Muat Turun Ringkasan Buku</h2>
+        <div class="filter-row">
+          <select id="fnOriginFilter" class="select-ctrl">
+            <option value="all">Semua Sumber (50)</option>
+            <option value="penulis">Nota Asal Penulis (10)</option>
+            <option value="penterjemah">Nota Penterjemah (40)</option>
+          </select>
+          <input type="search" id="fnSearch" class="input-ctrl" placeholder="Cari rujukan / tokoh / surah…">
+        </div>
+      </div>
+
+      <div class="download-strip">
+        <a class="dl-card" href="./docs/Ringkasan_Eksklusif_Wawasan_Perancangan_Strategik.docx" download="Ringkasan_Eksklusif_Wawasan_Perancangan_Strategik.docx">
+          <strong>📘 Muat Turun Ringkasan Eksklusif Buku (.docx)</strong>
+          <span>Rumusan Eksekutif + 2 Poster Infografik Visual + Ringkasan 51 Subtopik + 30 Mutiara Kata Arab-BM + Glosari 30 Istilah (tanpa teks terjemahan penuh)</span>
+        </a>
+        <a class="dl-card" href="./docs/SUMBANGAN_RUAN_TAKHTITIYYAH_DALAM_UMMAH_FADHILAH_KUASA_NASIONAL_DAN_PBI.docx" download="SUMBANGAN_RUAN_TAKHTITIYYAH_DALAM_UMMAH_FADHILAH_KUASA_NASIONAL_DAN_PBI.docx">
+          <strong>🏛️ Muat Turun Kertas Sumbangan UF &amp; PBI (.docx)</strong>
+          <span>Pemetaan khusus 5 Teras Operasi, 8 Tonggak Kuasa Nasional, Ummah Fadhilah &amp; 12 Anjakan PBI</span>
+        </a>
+      </div>
+
+      <div id="footnotesMount" class="fn-master-list"></div>
+    </section>
+  </main>
+
+  <!-- MODAL NOTA KAKI INTERAKTIF -->
+  <dialog id="fnDialog" class="fn-dialog">
+    <div class="fn-dialog-head">
+      <strong id="fnDialogTitle">Nota Kaki</strong>
+      <form method="dialog"><button class="icon-btn dialog-close" value="close" aria-label="Tutup">✕</button></form>
+    </div>
+    <div class="fn-dialog-body">
+      <span class="fn-origin-badge" id="fnDialogBadge"></span>
+      <p id="fnDialogText"></p>
+      <small id="fnDialogChapter" class="muted"></small>
+    </div>
+  </dialog>
+
+  <!-- MODAL LIGHTBOX INFOGRAFIK ZUM PENUH -->
+  <dialog id="imgDialog" class="img-dialog">
+    <div class="fn-dialog-head">
+      <strong id="imgDialogTitle">Infografik</strong>
+      <form method="dialog"><button class="icon-btn dialog-close" value="close" aria-label="Tutup">✕</button></form>
+    </div>
+    <div class="img-dialog-body">
+      <img id="imgDialogSrc" src="" alt="">
+      <p id="imgDialogCap" class="muted"></p>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <footer class="site-footer">
+    <p><strong>Wawasan-Wawasan Perancangan Strategik Dakwah</strong> (<em>Ru’an Takhṭīṭiyyah</em>) · Karya Syeikh Muhammad Ahmad al-Rasyid <em>rahimahullah</em></p>
+    <p class="footer-credit">Suntingan dan susunan web-WPA oleh: <strong>@Nagieb.SY</strong></p>
+    <p class="muted">Edisi Sempurna Terjemahan &amp; Kajian Ilmiah · Ummah Fadhilah, Kuasa Nasional &amp; Peradaban Baru Islam (PBI)</p>
+  </footer>
+</body>
+</html>

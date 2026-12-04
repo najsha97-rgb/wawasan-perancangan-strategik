@@ -1,0 +1,8 @@
+# Larangan keras Fasal 72: Kekalkan semua naskhah terjemahan penuh & PDF di luar repositori PWA awam
+WAWASAN-WAWASAN PERANCANGAN STRATEGIK DAKWAH.docx
+*Edisi-Sempurna*.docx
+*Terjemahan*.docx
+*.pdf
+~$*.docx
+.DS_Store
+Thumbs.db
