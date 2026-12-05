@@ -200,7 +200,7 @@
   }
 
   function isBasmalahText(text) {
-    const plain = stripTasykil(String(text || '')).replace(/[^\u0621-\u064A\s]/g, '').trim();
+    const plain = stripHarakat(String(text || '')).replace(/[^\u0621-\u064A\s]/g, '').trim();
     return plain === 'بسم الله الرحمن الرحيم' || plain === 'بسم الله الرحمان الرحيم';
   }
 
@@ -268,6 +268,9 @@
       showToast('Suara Arab (ar-SA) belum ditemui. Cuba Microsoft Edge atau pasang pek bahasa Arab Windows.');
       return;
     }
+    let currentArabicUtterance = null;
+    const synth = window.speechSynthesis;
+    const wasBusy = synth.speaking || synth.pending;
     stopArabicSpeech();
     const isOnlineNeural = /online|natural/i.test(voice.name || '');
     const chunks = texts.flatMap(t => splitSpeechChunks(t, isOnlineNeural));
@@ -281,6 +284,7 @@
     let idx = 0;
     const next = () => {
       if (myId !== ttsSessionId || idx >= chunks.length) {
+        currentArabicUtterance = null;
         if (myId === ttsSessionId) {
           isSpeakingSubtopic = false;
           speakingQuoteNo = null;
@@ -290,18 +294,25 @@
       }
       const chunkText = chunks[idx++];
       const u = new SpeechSynthesisUtterance(chunkText);
+      currentArabicUtterance = u;
       u.voice = voice;
       u.lang = voice.lang || 'ar-SA';
       u.rate = isBasmalahText(chunkText) ? Math.min(ttsRate, 0.88) : ttsRate;
       u.onend = next;
       u.onerror = e => {
+        if (currentArabicUtterance === u) currentArabicUtterance = null;
         if (myId !== ttsSessionId) return;
         if (e && (e.error === 'canceled' || e.error === 'interrupted')) return;
         stopArabicSpeech();
       };
-      window.speechSynthesis.speak(u);
+      try { if (synth.paused) synth.resume(); } catch {}
+      synth.speak(u);
     };
-    next();
+    if (wasBusy) {
+      setTimeout(next, 60);
+    } else {
+      next();
+    }
   }
 
   function renderVoiceBar() {

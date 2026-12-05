@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wawasan-perancangan-v8';
+const CACHE_NAME = 'wawasan-perancangan-v9';
 const CORE_ASSETS = [
   './',
   './index.html',
