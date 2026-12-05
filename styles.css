@@ -54,7 +54,7 @@
   --radius: 14px;
   --reader-fs: 1.05rem;
   --font-ui: 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-ar: 'Amiri', 'Traditional Arabic', serif;
+  --font-ar: 'Amiri', 'Traditional Arabic', 'Arabic Typesetting', 'Almarai', serif;
 }
 
 [data-theme="dark"] {
