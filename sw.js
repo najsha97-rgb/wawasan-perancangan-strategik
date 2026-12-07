@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wawasan-perancangan-v11';
+const CACHE_NAME = 'wawasan-perancangan-v12';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const CORE_ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './images/hero-bg.jpg',
+  './images/hero-bg-dark.jpg',
   './images/infografik-01-enam-bab.png',
   './images/infografik-02-peta-subtajuk-data.png',
   './fonts/amiri-arabic-400.woff2',

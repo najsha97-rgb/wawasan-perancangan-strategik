@@ -78,12 +78,14 @@ html {
   scroll-behavior: smooth;
   overflow-x: clip;
   max-width: 100%;
+  background: var(--bg);
 }
 body {
   position: relative;
+  isolation: isolate;
   margin: 0;
   font-family: var(--font-ui);
-  background: var(--bg);
+  background: transparent;
   color: var(--ink);
   line-height: 1.65;
   overflow-x: clip;
@@ -95,13 +97,14 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: url('./images/hero-bg.jpg') center center / cover no-repeat;
-  opacity: 0.36;
+  background: url('./images/hero-bg.jpg') center top / cover no-repeat;
+  opacity: 0.60;
 }
 [data-theme="dark"] body::before,
 body[data-theme="dark"]::before {
-  opacity: 0.15;
-  filter: saturate(0.8) brightness(0.66);
+  background-image: url('./images/hero-bg-dark.jpg');
+  opacity: 0.72;
+  filter: saturate(1.04) brightness(0.96);
 }
 img { max-width: 100%; height: auto; }
 
@@ -246,8 +249,9 @@ img { max-width: 100%; height: auto; }
 }
 [data-theme="dark"] .hero-photo-bg,
 body[data-theme="dark"] .hero-photo-bg {
-  opacity: 0.34;
-  filter: saturate(0.88) brightness(0.72);
+  background-image: url('./images/hero-bg-dark.jpg');
+  opacity: 0.88;
+  filter: saturate(1.04) brightness(0.96);
 }
 .hero-card > *:not(.hero-photo-bg) {
   position: relative;
@@ -1555,7 +1559,7 @@ input, textarea, select, [contenteditable="true"] {
   .topbar, .hero-card, .mobile-sidebar-bar, .chapter-sidebar,
   .article-toolbar, .ar-voice-bar, .article-footer-nav,
   .filter-row, .chips-row, .download-strip, .site-footer,
-  .quote-actions, .toast, dialog { display: none !important; }
+  .quote-actions, .toast, dialog, body::before { display: none !important; }
   body { background: #ffffff !important; color: #000000 !important; }
   .container { max-width: 100%; margin: 0; padding: 0; }
   .reader-layout { display: block; }
