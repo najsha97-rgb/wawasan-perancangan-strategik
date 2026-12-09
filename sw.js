@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wawasan-perancangan-v15-baqarah';
+const CACHE_NAME = 'wawasan-perancangan-v16-lightcontrast';
 const CORE_ASSETS = [
   './',
   './index.html',
