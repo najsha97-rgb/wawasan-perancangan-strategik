@@ -617,6 +617,34 @@
     `;
   }
 
+  function getStickyHeaderOffset() {
+    const tb = document.querySelector('.topbar');
+    const h = tb ? Math.ceil(tb.getBoundingClientRect().height) : 108;
+    return h + 12;
+  }
+
+  function scrollToElementTop(el, behavior = 'smooth') {
+    if (!el) return;
+    const targetY = Math.max(0, window.scrollY + el.getBoundingClientRect().top - getStickyHeaderOffset());
+    const resolvedBehavior = Math.abs(targetY - window.scrollY) > 2200 ? 'instant' : behavior;
+    window.scrollTo({ top: targetY, behavior: resolvedBehavior });
+  }
+
+  function scrollToActiveSubtopic(behavior = 'smooth') {
+    const ch = DATA.chapters[curChIdx];
+    const st = ch && ch.subtopics[curStIdx];
+    const subCard = (viewMode === 'chapter' && st) ? document.getElementById(st.id) : null;
+    const target = subCard || $('readerArticle');
+    if (target) scrollToElementTop(target, behavior);
+  }
+
+  function goHomeToFrontpage() {
+    stopArabicSpeech();
+    switchTab('reader');
+    const resolvedBehavior = window.scrollY > 2200 ? 'instant' : 'smooth';
+    window.scrollTo({ top: 0, behavior: resolvedBehavior });
+  }
+
   function loadPosition(ci, si = 0, scrollTop = false) {
     stopArabicSpeech();
     const pos = clampPos(ci, si);
@@ -710,7 +738,7 @@
     }
 
     if (scrollTop) {
-      $('readerArticle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToActiveSubtopic('smooth');
     }
   }
 
@@ -1307,6 +1335,10 @@
     $('btnNextCh').addEventListener('click', goNext);
     $('btnPrevChBot').addEventListener('click', goPrev);
     $('btnNextChBot').addEventListener('click', goNext);
+    if ($('footerHomeBtn')) $('footerHomeBtn').addEventListener('click', goHomeToFrontpage);
+    document.querySelectorAll('[data-home-frontpage]').forEach(btn => {
+      btn.addEventListener('click', goHomeToFrontpage);
+    });
 
     // Keyboard arrow navigation in reader tab
     document.addEventListener('keydown', e => {

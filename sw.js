@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wawasan-perancangan-v13';
+const CACHE_NAME = 'wawasan-perancangan-v15-baqarah';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const CORE_ASSETS = [
   './fonts/amiri-arabic-700.woff2',
   './fonts/amiri-latin-400.woff2',
   './fonts/amiri-latin-700.woff2',
+  './js/baqarah-player.js?v=1',
 ];
 
 self.addEventListener('install', event => {
@@ -34,6 +35,7 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
+  if (event.request.headers.has('range') || /\.mp3(\?|$)/i.test(event.request.url)) return;
   if (event.request.method !== 'GET') return;
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then(cached => {

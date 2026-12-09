@@ -966,14 +966,34 @@ body[data-theme="dark"] .hero-photo-bg {
 .fn-tag.penulis { background: var(--gold-soft); color: var(--gold); }
 .fn-tag.penterjemah { background: var(--emerald-soft); color: var(--emerald); }
 
-/* Bottom Prev/Next Subtopic Pager Cards */
+/* Bottom Prev/Home/Next Subtopic Pager Cards */
 .article-footer-nav {
   margin-top: 22px;
   padding-top: 16px;
   border-top: 1px solid var(--border);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 12px;
+  align-items: stretch;
+}
+.pager-home {
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  min-width: 112px;
+}
+.panel-footer-nav {
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.reader-article,
+.reading-box {
+  scroll-margin-top: 118px;
 }
 .pager-btn {
   display: flex;
@@ -1557,7 +1577,7 @@ input, textarea, select, [contenteditable="true"] {
 
 @media print {
   .topbar, .hero-card, .mobile-sidebar-bar, .chapter-sidebar,
-  .article-toolbar, .ar-voice-bar, .article-footer-nav,
+  .article-toolbar, .ar-voice-bar, .article-footer-nav, .panel-footer-nav,
   .filter-row, .chips-row, .download-strip, .site-footer,
   .quote-actions, .toast, dialog, body::before { display: none !important; }
   body { background: #ffffff !important; color: #000000 !important; }

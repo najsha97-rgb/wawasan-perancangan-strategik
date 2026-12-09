@@ -21,9 +21,9 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=10">
+  <link rel="stylesheet" href="./styles.css?v=11">
   <script defer src="./data.js?v=9"></script>
-  <script defer src="./app.js?v=9"></script>
+  <script defer src="./app.js?v=10"></script>
 </head>
 <body>
   <header class="topbar">
@@ -118,10 +118,14 @@
           <div id="chapterBody" class="chapter-body"></div>
           <div id="chapterFootnotesBox" class="chapter-footnotes" hidden></div>
 
-          <nav class="article-footer-nav" aria-label="Navigasi subtajuk sebelum dan seterusnya">
+          <nav class="article-footer-nav" aria-label="Navigasi subtajuk sebelum, utama dan seterusnya">
             <button type="button" class="pager-btn pager-prev" id="btnPrevChBot">
               <span class="pager-kicker">← SEBELUMNYA</span>
               <span class="pager-title" id="prevSubTitle">—</span>
+            </button>
+            <button type="button" class="pager-btn pager-home" id="footerHomeBtn" title="Kembali ke Paparan Utama" aria-label="Kembali ke Paparan Utama (Home)">
+              <span class="pager-kicker">⌂ LAMAN UTAMA</span>
+              <span class="pager-title">Home</span>
             </button>
             <button type="button" class="pager-btn pager-next" id="btnNextChBot">
               <span class="pager-kicker">SETERUSNYA →</span>
@@ -135,6 +139,9 @@
     <!-- TAB 2: INFOGRAFIK VISUAL & ALIRAN PENOMBORAN SUBTAJUK -->
     <section class="tab-panel" id="panel-infographics" hidden aria-label="Infografik Visual dan Aliran Penomboran">
       <div id="infographicsMount"></div>
+      <footer class="panel-footer-nav">
+        <button type="button" class="btn-outline panel-home-btn" data-home-frontpage="true" title="Kembali ke Paparan Utama">🏠 Home</button>
+      </footer>
     </section>
 
     <!-- TAB 3: RINGKASAN MENYELURUH BAB & 51 SUBTOPIK -->
@@ -148,6 +155,9 @@
       </div>
       <div id="execSummaryBox" class="exec-card" hidden></div>
       <div id="summariesMount" class="summaries-grid"></div>
+      <footer class="panel-footer-nav">
+        <button type="button" class="btn-outline panel-home-btn" data-home-frontpage="true" title="Kembali ke Paparan Utama">🏠 Home</button>
+      </footer>
     </section>
 
     <!-- TAB 4: 30 MUTIARA KATA HIKMAH -->
@@ -160,6 +170,9 @@
         </div>
       </div>
       <div id="quotesMount" class="quotes-grid"></div>
+      <footer class="panel-footer-nav">
+        <button type="button" class="btn-outline panel-home-btn" data-home-frontpage="true" title="Kembali ke Paparan Utama">🏠 Home</button>
+      </footer>
     </section>
 
     <!-- TAB 5: GLOSARI 30 ISTILAH -->
@@ -171,11 +184,17 @@
         </div>
       </div>
       <div id="glossaryMount" class="glossary-grid"></div>
+      <footer class="panel-footer-nav">
+        <button type="button" class="btn-outline panel-home-btn" data-home-frontpage="true" title="Kembali ke Paparan Utama">🏠 Home</button>
+      </footer>
     </section>
 
     <!-- TAB 6: SUMBANGAN UMMAH FADHILAH, 8 TONGGAK KUASA NASIONAL & PBI -->
     <section class="tab-panel" id="panel-ufpbi" hidden aria-label="Sumbangan Ummah Fadhilah dan PBI">
       <div id="ufpbiMount"></div>
+      <footer class="panel-footer-nav">
+        <button type="button" class="btn-outline panel-home-btn" data-home-frontpage="true" title="Kembali ke Paparan Utama">🏠 Home</button>
+      </footer>
     </section>
 
     <!-- TAB 7: KUIZ ULANGKAJI -->
@@ -188,6 +207,9 @@
         </div>
       </div>
       <div id="quizMount" class="quiz-list"></div>
+      <footer class="panel-footer-nav">
+        <button type="button" class="btn-outline panel-home-btn" data-home-frontpage="true" title="Kembali ke Paparan Utama">🏠 Home</button>
+      </footer>
     </section>
 
     <!-- TAB 8: NOTA KAKI INDUK & MUAT TURUN RINGKASAN EKSKLUSIF -->
@@ -216,6 +238,9 @@
       </div>
 
       <div id="footnotesMount" class="fn-master-list"></div>
+      <footer class="panel-footer-nav">
+        <button type="button" class="btn-outline panel-home-btn" data-home-frontpage="true" title="Kembali ke Paparan Utama">🏠 Home</button>
+      </footer>
     </section>
   </main>
 
@@ -262,5 +287,6 @@
     <p class="footer-credit">Suntingan dan susunan web-WPA oleh: <strong>@Nagieb.SY</strong></p>
     <p class="muted">Edisi Sempurna Dwibahasa Arab–Melayu · Ummah Fadhilah, Kuasa Nasional &amp; Peradaban Baru Islam (PBI)</p>
   </footer>
+  <script defer src="./js/baqarah-player.js?v=1"></script>
 </body>
 </html>
