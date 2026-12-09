@@ -21,9 +21,9 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=17_richcontrast">
-  <script defer src="./data.js?v=9"></script>
-  <script defer src="./app.js?v=10"></script>
+  <link rel="stylesheet" href="./styles.css?v=18_quiz5jenis">
+  <script defer src="./data.js?v=18_quiz5jenis"></script>
+  <script defer src="./app.js?v=18_quiz5jenis"></script>
 </head>
 <body>
   <header class="topbar">
@@ -52,7 +52,7 @@
       <button type="button" class="nav-tab" data-tab="quotes">✨ Mutiara Kata (30)</button>
       <button type="button" class="nav-tab" data-tab="glossary">📚 Glosari (30)</button>
       <button type="button" class="nav-tab" data-tab="ufpbi">🏛️ Ummah Fadhilah &amp; PBI</button>
-      <button type="button" class="nav-tab" data-tab="quiz">📝 Kuiz (15)</button>
+      <button type="button" class="nav-tab" id="tabBtn-quiz" data-tab="quiz">📝 Kuiz (80)</button>
       <button type="button" class="nav-tab" data-tab="footnotes">📎 Nota Kaki &amp; Ringkasan</button>
     </nav>
   </header>
@@ -200,12 +200,18 @@
     <!-- TAB 7: KUIZ ULANGKAJI -->
     <section class="tab-panel" id="panel-quiz" hidden aria-label="Kuiz Ulangkaji">
       <div class="section-head">
-        <h2>Kuiz Ulangkaji Strategik (15 Soalan)</h2>
+        <div>
+          <h2>Kuiz Ulangkaji Strategik (80 Soalan · 5 Jenis)</h2>
+          <p class="muted" style="margin:4px 0 0;font-size:0.86rem;">Lengkapkan kesemua soalan bagi setiap bab (MCQ Tunggal, Multi Jawapan, Padanan A–B, Betul/Salah &amp; Isi Tempat Kosong) untuk membuka kunci Skema Jawapan.</p>
+        </div>
         <div class="filter-row">
-          <span class="score-pill" id="quizScorePill">Skor: 0 / 15</span>
+          <span class="score-pill" id="quizScorePill">Keseluruhan: 0 / 80 (0%)</span>
+          <button type="button" class="btn-outline" id="btnQuizSchemaToggle" aria-pressed="false">🔒 Skema Jawapan</button>
           <button type="button" class="btn-outline" id="btnResetQuiz">Mula Semula ↻</button>
         </div>
       </div>
+      <div id="quizDashboard" class="quiz-dashboard" aria-label="Papan Skor &amp; Peratusan Mengikut Bab"></div>
+      <div id="quizActiveMeta"></div>
       <div id="quizMount" class="quiz-list"></div>
       <footer class="panel-footer-nav">
         <button type="button" class="btn-outline panel-home-btn" data-home-frontpage="true" title="Kembali ke Paparan Utama">🏠 Home</button>
@@ -278,6 +284,15 @@
       <img id="imgDialogSrc" src="" alt="">
       <p id="imgDialogCap" class="muted"></p>
     </div>
+  </dialog>
+
+  <!-- MODAL SKEMA BERKUNCI -->
+  <dialog id="quizLockModal" class="fn-dialog" aria-labelledby="quizLockModalTitle">
+    <div class="fn-dialog-head">
+      <strong id="quizLockModalTitle">🔒 Skema Jawapan Masih Dikunci</strong>
+      <button class="icon-btn dialog-close" id="closeQuizLockModal" type="button" aria-label="Tutup">✕</button>
+    </div>
+    <div class="fn-dialog-body" id="quizLockModalBody"></div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

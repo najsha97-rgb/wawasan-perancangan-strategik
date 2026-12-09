@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wawasan-perancangan-v17-richcontrast';
+const CACHE_NAME = 'wawasan-perancangan-v18-quiz5jenis';
 const CORE_ASSETS = [
   './',
   './index.html',

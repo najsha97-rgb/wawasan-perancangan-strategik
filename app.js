@@ -16,7 +16,13 @@
     legacyBookmark: 'wawasan_bm_v2',
     arVoice: 'wawasan_ar_voice_v7',
     ttsRate: 'wawasan_tts_rate_v7',
+    quizAnswers: 'wawasan_quiz_v2',
+    quizGroup: 'wawasan_quiz_group_v1',
   };
+
+  function safeJsonParse(str, fallback) {
+    try { return JSON.parse(str); } catch { return fallback; }
+  }
 
   let curChIdx = 0;
   let curStIdx = 0;
@@ -33,7 +39,15 @@
   let isSpeakingSubtopic = false;
   let speakingQuoteNo = null;
   let infoCatFilter = 'all';
-  const quizState = new Map();
+  let quizAnswers = safeJsonParse(localStorage.getItem(STORE.quizAnswers) || '{}', {}) || {};
+  let quizGroup = localStorage.getItem(STORE.quizGroup) || 'ch0_mukadimah';
+  let quizShowQuestions = false;
+  let quizRevealSchema = false;
+  let readerQuizSchema = false;
+  let quizMatchDraft = {};
+  let quizTfDraft = {};
+  let quizMultiDraft = {};
+  let quizFillDraft = {};
 
   function loadBookmarks() {
     try {
@@ -714,11 +728,14 @@
       ? renderSubtopicCardHtml(st, ch, curStIdx)
       : ch.subtopics.map((item, idx) => renderSubtopicCardHtml(item, ch, idx)).join('');
 
+    const isAtEndOfChapter = viewMode === 'chapter' || curStIdx === ch.subtopics.length - 1;
+    const endQuizHtml = isAtEndOfChapter ? renderChapterEndQuizSection(ch) : '';
     const bodyEl = $('chapterBody');
-    bodyEl.innerHTML = headerHtml + contentHtml;
+    bodyEl.innerHTML = headerHtml + contentHtml + endQuizHtml;
     bodyEl.querySelectorAll('.fn-ref').forEach(btn => {
       btn.addEventListener('click', () => openFootnoteModal(btn.dataset.fn));
     });
+    if (isAtEndOfChapter) bindReaderQuizEvents(bodyEl, ch);
 
     // Footnotes for current subtopic (or full chapter)
     const activeFns = viewMode === 'subtopic' ? st.footnoteNums : ch.footnoteNums;
@@ -1146,42 +1163,991 @@
     `;
   }
 
-  // ── TAB 7: QUIZ (15 MCQs) ───────────────────────────────────────────────
-  function renderQuiz() {
-    const mount = $('quizMount');
-    const updateScore = () => {
-      let ok = 0;
-      quizState.forEach((choice, qi) => { if (choice === DATA.quiz[qi].ans) ok++; });
-      $('quizScorePill').textContent = `Skor: ${ok} / ${DATA.quiz.length}`;
-    };
+  // ── TAB 7: QUIZ (80 SOALAN · 5 JENIS, PAPAN SKOR & SKEMA BERKUNCI) ────────
+  const QUIZ_GROUPS = [
+    { id: 'ch0_mukadimah', short: 'Mukadimah', label: 'Mukadimah: Wawasan Perancangan & Keberkatan' },
+    { id: 'ch1', short: 'Bab 1', label: 'Bab 1: Apabila Ambisi Menguasai' },
+    { id: 'ch2', short: 'Bab 2', label: 'Bab 2: Analisis Fenomena Tarbiah' },
+    { id: 'ch3', short: 'Bab 3', label: 'Bab 3: Keistimewaan Perancangan Dakwah' },
+    { id: 'ch4', short: 'Bab 4', label: 'Bab 4: Pertimbangan Perancangan Utama' },
+    { id: 'ch5', short: 'Bab 5', label: 'Bab 5: Fenomena Perancangan' },
+    { id: 'ch6', short: 'Bab 6', label: 'Bab 6: Mekanisme Terkini Dakwah Pembangunan' },
+    { id: 'ch7_back', short: 'Penutup', label: 'Kulit Belakang: Biodata & Falsafah al-Samt' },
+  ];
 
-    mount.innerHTML = DATA.quiz.map((item, qi) => {
-      const picked = quizState.has(qi) ? quizState.get(qi) : null;
+  function persistQuizAnswers() {
+    try { localStorage.setItem(STORE.quizAnswers, JSON.stringify(quizAnswers)); } catch {}
+  }
+
+  function isQuizItemAnswered(item, val) {
+    if (!item) return false;
+    if (item.type === 'match') {
+      return val && Array.isArray(val.slots) && val.slots.length === (item.pairs || []).length && val.slots.every(s => typeof s === 'string' && s.length > 0);
+    }
+    if (item.type === 'tf') {
+      return val && Array.isArray(val.choices) && val.choices.length === (item.statements || []).length && val.choices.every(c => typeof c === 'boolean');
+    }
+    if (item.type === 'multi') {
+      return val && Array.isArray(val.selected) && val.selected.length > 0;
+    }
+    if (item.type === 'fill') {
+      return val && Array.isArray(val.choices) && val.choices.length === (item.blanks || []).length && val.choices.every(c => typeof c === 'number' && c >= 0);
+    }
+    return typeof val === 'number';
+  }
+
+  function isQuizItemCorrect(item, val) {
+    if (!isQuizItemAnswered(item, val)) return false;
+    if (item.type === 'match') {
+      const pairs = Array.isArray(item.pairs) ? item.pairs : [];
+      return pairs.length > 0 && pairs.every((p, idx) => val.slots[idx] === p.match);
+    }
+    if (item.type === 'tf') {
+      const stmts = Array.isArray(item.statements) ? item.statements : [];
+      return stmts.length > 0 && stmts.every((s, idx) => val.choices[idx] === s.answer);
+    }
+    if (item.type === 'multi') {
+      const ans = Array.isArray(item.answers) ? [...item.answers].sort((a, b) => a - b) : [];
+      const sel = Array.isArray(val.selected) ? [...val.selected].sort((a, b) => a - b) : [];
+      return ans.length > 0 && sel.length === ans.length && ans.every((v, idx) => sel[idx] === v);
+    }
+    if (item.type === 'fill') {
+      const blanks = Array.isArray(item.blanks) ? item.blanks : [];
+      return blanks.length > 0 && blanks.every((b, idx) => val.choices[idx] === b.answer);
+    }
+    const targetAns = typeof item.answer === 'number' ? item.answer : item.ans;
+    return val === targetAns;
+  }
+
+  function getIndexedQuizItems(groupId = 'all') {
+    const out = [];
+    (DATA.quiz || []).forEach((q, qi) => {
+      if (groupId !== 'all' && q.chapterGroup !== groupId) return;
+      out.push({ ...q, qi });
+    });
+    return out;
+  }
+
+  function computeQuizGrade(pct, answered) {
+    if (!answered) return { label: 'Belum Dimulakan', cls: 'grade-muted' };
+    if (pct >= 90) return { label: 'Mumtaz (Cemerlang)', cls: 'grade-emerald' };
+    if (pct >= 75) return { label: 'Jayyid Jiddan (Sangat Baik)', cls: 'grade-gold' };
+    if (pct >= 60) return { label: 'Jayyid (Baik)', cls: 'grade-blue' };
+    return { label: 'Perlu Ulang Kaji', cls: 'grade-rose' };
+  }
+
+  function computeQuizStats(items) {
+    const total = items.length;
+    let answered = 0;
+    let correct = 0;
+    items.forEach(item => {
+      const val = quizAnswers[item.qi];
+      if (isQuizItemAnswered(item, val)) {
+        answered++;
+        if (isQuizItemCorrect(item, val)) correct++;
+      }
+    });
+    const pct = total ? Math.round((correct / total) * 100) : 0;
+    const progressPct = total ? Math.round((answered / total) * 100) : 0;
+    return { total, answered, correct, pct, progressPct, grade: computeQuizGrade(pct, answered) };
+  }
+
+  function getQuizTypeLabel(item) {
+    if (item.type === 'match') return { text: 'Padanan A ↔ B', cls: 'is-match' };
+    if (item.type === 'tf') return { text: 'Betul / Salah', cls: 'is-tf' };
+    if (item.type === 'multi') return { text: 'MCQ · Multi Jawapan', cls: 'is-multi' };
+    if (item.type === 'fill') return { text: 'Isi Tempat Kosong', cls: 'is-fill' };
+    return { text: 'MCQ · Jawapan Tunggal', cls: '' };
+  }
+
+  function getMatchBankChoices(item) {
+    const pairs = Array.isArray(item.pairs) ? item.pairs : [];
+    const list = pairs.map(p => p.match);
+    if (list.length <= 1) return list;
+    let seed = (item.qi + 1) * 2654435761;
+    const shuffled = [...list];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const j = seed % (i + 1);
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    if (shuffled.every((v, idx) => v === list[idx])) shuffled.push(shuffled.shift());
+    return shuffled;
+  }
+
+  function getMatchDraft(item) {
+    const pairs = Array.isArray(item.pairs) ? item.pairs : [];
+    const saved = quizAnswers[item.qi];
+    if (isQuizItemAnswered(item, saved)) return { slots: [...saved.slots], selectedChoice: null, locked: true };
+    if (!quizMatchDraft[item.qi] || !Array.isArray(quizMatchDraft[item.qi].slots)) {
+      quizMatchDraft[item.qi] = { slots: new Array(pairs.length).fill(null), selectedChoice: null };
+    }
+    return { slots: quizMatchDraft[item.qi].slots, selectedChoice: quizMatchDraft[item.qi].selectedChoice || null, locked: false };
+  }
+
+  function getTfDraft(item) {
+    const stmts = Array.isArray(item.statements) ? item.statements : [];
+    const saved = quizAnswers[item.qi];
+    if (isQuizItemAnswered(item, saved)) return { choices: [...saved.choices], locked: true };
+    if (!quizTfDraft[item.qi] || !Array.isArray(quizTfDraft[item.qi].choices)) {
+      quizTfDraft[item.qi] = { choices: new Array(stmts.length).fill(null) };
+    }
+    return { choices: quizTfDraft[item.qi].choices, locked: false };
+  }
+
+  function getMultiDraft(item) {
+    const saved = quizAnswers[item.qi];
+    if (isQuizItemAnswered(item, saved)) return { selected: [...saved.selected], locked: true };
+    if (!quizMultiDraft[item.qi] || !Array.isArray(quizMultiDraft[item.qi].selected)) {
+      quizMultiDraft[item.qi] = { selected: [] };
+    }
+    return { selected: quizMultiDraft[item.qi].selected, locked: false };
+  }
+
+  function getFillDraft(item) {
+    const blanks = Array.isArray(item.blanks) ? item.blanks : [];
+    const saved = quizAnswers[item.qi];
+    if (isQuizItemAnswered(item, saved)) return { choices: [...saved.choices], locked: true };
+    if (!quizFillDraft[item.qi] || !Array.isArray(quizFillDraft[item.qi].choices)) {
+      quizFillDraft[item.qi] = { choices: new Array(blanks.length).fill(null) };
+    }
+    return { choices: quizFillDraft[item.qi].choices, locked: false };
+  }
+
+  function renderMatchQuizCardBody(item, revealSchema) {
+    const pairs = Array.isArray(item.pairs) ? item.pairs : [];
+    const draft = getMatchDraft(item);
+    const answered = draft.locked;
+    const currentSlots = draft.slots;
+    const selectedChoice = draft.selectedChoice;
+    const placedSet = new Set(currentSlots.filter(Boolean));
+    const bankChoices = getMatchBankChoices(item).filter(ch => !placedSet.has(ch));
+    const filledCount = currentSlots.filter(Boolean).length;
+
+    const bankHtml = answered
+      ? '<div class="quiz-bank-done">Padanan telah disemak dan dinilai.</div>'
+      : (bankChoices.length
+          ? `<div class="quiz-chip-list">
+              ${bankChoices.map(ch => {
+                const isSel = selectedChoice === ch;
+                return `
+                  <button type="button" class="quiz-chip ${isSel ? 'is-selected' : ''}" draggable="true" data-match-chip="true" data-qi="${item.qi}" data-choice="${escapeHtml(ch)}" aria-pressed="${isSel ? 'true' : 'false'}">
+                    <span>⋮⋮</span>
+                    <span>${formatInlineHtml(ch)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>`
+          : '<div class="quiz-bank-done">Semua jawapan Kotak A telah ditempatkan ke Kotak B. Tekan <strong>Semak Padanan</strong>.</div>');
+
+    const rowsHtml = pairs.map((pair, pi) => {
+      const placed = currentSlots[pi] || null;
+      const isRowOk = answered && placed === pair.match;
+      const isRowErr = answered && placed !== pair.match;
+      const rowCls = isRowOk ? 'is-row-ok' : (isRowErr ? 'is-row-err' : '');
+      const slotInner = placed
+        ? `<button type="button" class="quiz-placed-chip ${isRowOk ? 'is-ok' : (isRowErr ? 'is-err' : '')}" ${answered ? 'disabled' : 'draggable="true" title="Klik untuk pulangkan ke Kotak A"'} data-match-placed="true" data-qi="${item.qi}" data-slot="${pi}" data-choice="${escapeHtml(placed)}">
+             <span>${formatInlineHtml(placed)}</span>
+             ${!answered ? '<span aria-hidden="true">✕</span>' : ''}
+           </button>`
+        : `<button type="button" class="quiz-slot-empty-btn ${selectedChoice ? 'is-awaiting' : ''}" ${answered ? 'disabled' : ''} data-match-slot-btn="true" data-qi="${item.qi}" data-slot="${pi}">
+             ${selectedChoice ? 'Klik untuk letak jawapan terpilih di sini' : 'Klik pilihan Kotak A dahulu atau seret ke sini'}
+           </button>`;
+
+      const rowFix = (isRowErr || (!answered && revealSchema))
+        ? `<div class="quiz-match-fix"><strong>Jawapan tepat:</strong> ${formatInlineHtml(pair.match)}</div>`
+        : (isRowOk ? '<div class="quiz-match-ok-tag">✓ Padanan Tepat</div>' : '');
+
       return `
-        <article class="quiz-card">
-          <p class="quiz-q">${qi + 1}. ${formatInlineHtml(item.q)}</p>
-          <div class="quiz-opts">
-            ${item.opts.map((opt, oi) => {
-              let cls = 'quiz-opt';
-              if (picked !== null) {
-                if (oi === item.ans) cls += ' correct';
-                else if (oi === picked) cls += ' wrong';
-              }
-              return `<button type="button" class="${cls}" data-qi="${qi}" data-oi="${oi}" ${picked !== null ? 'disabled' : ''}>${String.fromCharCode(65 + oi)}. ${formatInlineHtml(opt)}</button>`;
-            }).join('')}
+        <div class="quiz-match-row ${rowCls}">
+          <div class="quiz-match-prompt">
+            <span class="quiz-match-num">${pi + 1}.</span>
+            <span>${formatInlineHtml(pair.prompt)}</span>
           </div>
-          ${picked !== null ? `<div class="quiz-exp"><strong>${picked === item.ans ? '✅ Tepat!' : '❌ Kurang tepat.'}</strong> ${formatInlineHtml(item.exp)}</div>` : ''}
-        </article>
+          <div class="quiz-match-slot" data-match-dropzone="true" data-qi="${item.qi}" data-slot="${pi}">${slotInner}</div>
+          ${rowFix}
+        </div>
       `;
     }).join('');
 
-    mount.querySelectorAll('.quiz-opt').forEach(btn => {
+    const actionHtml = !answered
+      ? `<div class="quiz-match-actions">
+          <button type="button" class="btn-primary" data-match-submit="${item.qi}" ${filledCount < pairs.length ? 'disabled' : ''}>Semak Padanan (${filledCount}/${pairs.length})</button>
+          <button type="button" class="btn-outline" data-match-clear="${item.qi}" ${filledCount === 0 && !selectedChoice ? 'disabled' : ''}>Kosongkan</button>
+        </div>`
+      : '';
+
+    const schemaPreview = (!answered && revealSchema)
+      ? `<div class="quiz-exp schema-preview"><strong>Skema Jawapan Padanan:</strong><ol class="quiz-match-schema-list">${pairs.map(p => `<li><strong>${formatInlineHtml(p.prompt)}</strong> → ${formatInlineHtml(p.match)}</li>`).join('')}</ol><div style="margin-top:6px;">${formatInlineHtml(item.explain || '')}</div></div>`
+      : '';
+
+    return `
+      <div class="quiz-match-board" data-match-qi="${item.qi}">
+        <p class="quiz-match-hint">Klik jawapan di <strong>Kotak A</strong> kemudian klik petak padanan di <strong>Kotak B</strong> (atau seret terus).</p>
+        <div class="quiz-match-columns">
+          <div class="quiz-match-col" data-match-bank="${item.qi}">
+            <div class="quiz-match-col-head">Kotak A · Pilihan (${bankChoices.length} tinggal)</div>
+            ${bankHtml}
+          </div>
+          <div class="quiz-match-col">
+            <div class="quiz-match-col-head">Kotak B · Pernyataan (${filledCount}/${pairs.length} diisi)</div>
+            <div class="quiz-match-rows">${rowsHtml}</div>
+          </div>
+        </div>
+        ${actionHtml}
+        ${schemaPreview}
+      </div>
+    `;
+  }
+
+  function renderTfQuizCardBody(item, revealSchema) {
+    const stmts = Array.isArray(item.statements) ? item.statements : [];
+    const draft = getTfDraft(item);
+    const answered = draft.locked;
+    const currentChoices = draft.choices;
+    const filledCount = currentChoices.filter(c => typeof c === 'boolean').length;
+
+    const rowsHtml = stmts.map((st, ri) => {
+      const picked = currentChoices[ri];
+      const targetAns = Boolean(st.answer);
+      const isRowOk = answered && picked === targetAns;
+      const isRowErr = answered && picked !== targetAns;
+      const rowCls = isRowOk ? 'is-row-ok' : (isRowErr ? 'is-row-err' : '');
+
+      const mkBtn = (val, label, icon) => {
+        const isPicked = picked === val;
+        let stateCls = '';
+        if (answered) {
+          if (val === targetAns) stateCls = 'is-correct';
+          else if (isPicked) stateCls = 'is-wrong';
+        } else if (isPicked) {
+          stateCls = 'is-picked';
+        }
+        return `
+          <button type="button" class="quiz-tf-btn ${stateCls}" data-tf-pick="true" data-qi="${item.qi}" data-row="${ri}" data-val="${val ? 'true' : 'false'}" aria-pressed="${isPicked ? 'true' : 'false'}" ${answered ? 'disabled' : ''}>
+            <span aria-hidden="true">${icon}</span>
+            <span>${label}</span>
+          </button>
+        `;
+      };
+
+      const verdictHtml = (isRowErr || (!answered && revealSchema))
+        ? `<div class="quiz-match-fix"><strong>Jawapan tepat:</strong> ${targetAns ? 'BETUL' : 'SALAH'}</div>`
+        : (isRowOk ? `<div class="quiz-match-ok-tag">✓ Tepat (${targetAns ? 'Betul' : 'Salah'})</div>` : '');
+
+      return `
+        <div class="quiz-tf-row ${rowCls}">
+          <div class="quiz-tf-statement"><span class="quiz-match-num">${ri + 1}.</span><span>${formatInlineHtml(st.text)}</span></div>
+          <div class="quiz-tf-controls">
+            <div class="quiz-tf-btns" role="group">${mkBtn(true, 'BETUL', '✓')}${mkBtn(false, 'SALAH', '✗')}</div>
+            ${verdictHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const actionHtml = !answered
+      ? `<div class="quiz-match-actions">
+          <button type="button" class="btn-primary" data-tf-submit="${item.qi}" ${filledCount < stmts.length ? 'disabled' : ''}>Semak Jawapan (${filledCount}/${stmts.length})</button>
+          <button type="button" class="btn-outline" data-tf-clear="${item.qi}" ${filledCount === 0 ? 'disabled' : ''}>Kosongkan</button>
+        </div>`
+      : '';
+
+    const schemaPreview = (!answered && revealSchema)
+      ? `<div class="quiz-exp schema-preview"><strong>Skema Betul / Salah:</strong><ol class="quiz-match-schema-list">${stmts.map(s => `<li><strong>${s.answer ? 'BETUL' : 'SALAH'}</strong> — ${formatInlineHtml(s.text)}</li>`).join('')}</ol><div style="margin-top:6px;">${formatInlineHtml(item.explain || '')}</div></div>`
+      : '';
+
+    return `
+      <div class="quiz-tf-board" data-tf-qi="${item.qi}">
+        <p class="quiz-match-hint">Pilih <strong>BETUL</strong> atau <strong>SALAH</strong> bagi setiap pernyataan, kemudian tekan <strong>Semak Jawapan</strong>.</p>
+        <div class="quiz-tf-list">${rowsHtml}</div>
+        ${actionHtml}
+        ${schemaPreview}
+      </div>
+    `;
+  }
+
+  function renderMultiQuizCardBody(item, revealSchema) {
+    const opts = Array.isArray(item.options) ? item.options : [];
+    const ansSet = new Set(Array.isArray(item.answers) ? item.answers : []);
+    const draft = getMultiDraft(item);
+    const answered = draft.locked;
+    const pickedSet = new Set(draft.selected);
+
+    const optsHtml = opts.map((opt, oi) => {
+      const isPicked = pickedSet.has(oi);
+      const isTarget = ansSet.has(oi);
+      let cls = '';
+      if (answered) {
+        if (isTarget && isPicked) cls = 'correct';
+        else if (isTarget && !isPicked) cls = 'is-missed';
+        else if (!isTarget && isPicked) cls = 'wrong';
+      } else if (isPicked) {
+        cls = 'is-picked-multi';
+      }
+      return `
+        <button type="button" class="quiz-opt is-multi-opt ${cls}" data-multi-opt="true" data-qi="${item.qi}" data-oi="${oi}" aria-pressed="${isPicked ? 'true' : 'false'}" ${answered ? 'disabled' : ''}>
+          <span class="quiz-multi-check" aria-hidden="true">${isPicked ? '☑' : '☐'}</span>
+          <span class="quiz-letter">${String.fromCharCode(65 + oi)}.</span>
+          <span>${formatInlineHtml(opt)}</span>
+        </button>
+      `;
+    }).join('');
+
+    const actionHtml = !answered
+      ? `<div class="quiz-match-actions">
+          <button type="button" class="btn-primary" data-multi-submit="${item.qi}" ${pickedSet.size === 0 ? 'disabled' : ''}>Semak Pilihan (${pickedSet.size} dipilih)</button>
+          <button type="button" class="btn-outline" data-multi-clear="${item.qi}" ${pickedSet.size === 0 ? 'disabled' : ''}>Kosongkan</button>
+        </div>`
+      : '';
+
+    const ansLetters = [...ansSet].sort((a, b) => a - b).map(i => String.fromCharCode(65 + i)).join(', ');
+    const schemaPreview = (!answered && revealSchema)
+      ? `<div class="quiz-exp schema-preview"><strong>Skema Jawapan (${ansLetters}):</strong> ${formatInlineHtml(item.explain || '')}</div>`
+      : '';
+
+    return `
+      <div class="quiz-multi-board">
+        <p class="quiz-multi-hint">Tanda <strong>semua</strong> pilihan jawapan yang betul, kemudian tekan <strong>Semak Pilihan</strong>.</p>
+        <div class="quiz-opts">${optsHtml}</div>
+        ${actionHtml}
+        ${schemaPreview}
+      </div>
+    `;
+  }
+
+  function renderFillQuizCardBody(item, revealSchema) {
+    const blanks = Array.isArray(item.blanks) ? item.blanks : [];
+    const draft = getFillDraft(item);
+    const answered = draft.locked;
+    const choices = draft.choices;
+    const filledCount = choices.filter(c => typeof c === 'number' && c >= 0).length;
+
+    let passageHtml = escapeHtml(item.template || '');
+    passageHtml = passageHtml.replace(/\{\{(\d+)\}\}/g, (_, numStr) => {
+      const bi = parseInt(numStr, 10);
+      const b = blanks[bi];
+      if (!b) return '_____';
+      const picked = choices[bi];
+      const hasPicked = typeof picked === 'number' && picked >= 0;
+      const isOk = answered && picked === b.answer;
+      const isErr = answered && picked !== b.answer;
+      const cls = answered ? (isOk ? 'is-correct' : 'is-wrong') : (hasPicked ? 'is-filled' : '');
+      const optTags = (b.options || []).map((optText, oi) =>
+        `<option value="${oi}" ${picked === oi ? 'selected' : ''}>${escapeHtml(optText)}</option>`
+      ).join('');
+      const fixHint = (isErr || (!answered && revealSchema))
+        ? `<span class="quiz-fill-fix">✓ <strong>${escapeHtml((b.options || [])[b.answer] || '')}</strong></span>`
+        : '';
+      return `<span class="quiz-fill-slot-wrap"><select class="quiz-fill-select ${cls}" data-fill-select="true" data-qi="${item.qi}" data-blank="${bi}" aria-label="Tempat kosong ${bi + 1}" ${answered ? 'disabled' : ''}><option value="-1" ${!hasPicked ? 'selected' : ''}>— pilih jawapan —</option>${optTags}</select>${fixHint}</span>`;
+    });
+
+    const actionHtml = !answered
+      ? `<div class="quiz-match-actions">
+          <button type="button" class="btn-primary" data-fill-submit="${item.qi}" ${filledCount < blanks.length ? 'disabled' : ''}>Semak Isian (${filledCount}/${blanks.length})</button>
+          <button type="button" class="btn-outline" data-fill-clear="${item.qi}" ${filledCount === 0 ? 'disabled' : ''}>Kosongkan</button>
+        </div>`
+      : '';
+
+    const schemaPreview = (!answered && revealSchema)
+      ? `<div class="quiz-exp schema-preview"><strong>Skema Isi Tempat Kosong:</strong> ${blanks.map((b, bi) => `(${bi + 1}) <strong>${escapeHtml((b.options || [])[b.answer] || '')}</strong>`).join(' · ')} — ${formatInlineHtml(item.explain || '')}</div>`
+      : '';
+
+    return `
+      <div class="quiz-fill-board" data-fill-qi="${item.qi}">
+        <p class="quiz-multi-hint">Pilih jawapan paling tepat pada setiap petak kosong, kemudian tekan <strong>Semak Isian</strong>.</p>
+        <div class="quiz-fill-passage">${passageHtml}</div>
+        ${actionHtml}
+        ${schemaPreview}
+      </div>
+    `;
+  }
+
+  function renderQuizCardHtml(item, displayNo, revealSchema) {
+    const val = quizAnswers[item.qi];
+    const answered = isQuizItemAnswered(item, val);
+    const typeMeta = getQuizTypeLabel(item);
+
+    let bodyHtml = '';
+    if (item.type === 'match') bodyHtml = renderMatchQuizCardBody(item, revealSchema);
+    else if (item.type === 'tf') bodyHtml = renderTfQuizCardBody(item, revealSchema);
+    else if (item.type === 'multi') bodyHtml = renderMultiQuizCardBody(item, revealSchema);
+    else if (item.type === 'fill') bodyHtml = renderFillQuizCardBody(item, revealSchema);
+    else {
+      const opts = item.options || item.opts || [];
+      const targetAns = typeof item.answer === 'number' ? item.answer : item.ans;
+      bodyHtml = `
+        <div class="quiz-opts">
+          ${opts.map((opt, oi) => {
+            let cls = 'quiz-opt';
+            if (answered) {
+              if (oi === targetAns) cls += ' correct';
+              else if (oi === val) cls += ' wrong';
+            }
+            return `
+              <button type="button" class="${cls}" data-qi="${item.qi}" data-oi="${oi}" ${answered ? 'disabled' : ''}>
+                <span class="quiz-letter">${String.fromCharCode(65 + oi)}.</span>
+                <span>${formatInlineHtml(opt)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        ${!answered && revealSchema ? `<div class="quiz-exp schema-preview"><strong>Skema Jawapan (${String.fromCharCode(65 + targetAns)}):</strong> ${formatInlineHtml(item.explain || item.exp || '')}</div>` : ''}
+      `;
+    }
+
+    return `
+      <article class="quiz-card">
+        <div class="quiz-card-meta">
+          <span class="quiz-q-pill">Soalan ${displayNo} · Ruj. ${escapeHtml(item.subRef || '')}</span>
+          <span class="quiz-type-badge ${typeMeta.cls}">${typeMeta.text}</span>
+        </div>
+        <p class="quiz-q">${formatInlineHtml(item.q)}</p>
+        ${bodyHtml}
+        ${answered ? `<div class="quiz-exp"><strong>${isQuizItemCorrect(item, val) ? '✅ Tepat!' : '❌ Kurang tepat.'} Penjelasan Skema:</strong> ${formatInlineHtml(item.explain || item.exp || '')}</div>` : ''}
+      </article>
+    `;
+  }
+
+  function renderQuizSchemaSheetHtml(items, stats, titleLabel) {
+    return `
+      <div class="quiz-schema-sheet" role="region" aria-label="Skema Jawapan Lengkap">
+        <div class="quiz-schema-sheet-head">
+          <h4>Skema Jawapan Rasmi — ${escapeHtml(titleLabel)}</h4>
+          <span class="score-pill">${stats.correct} / ${stats.total} Betul (${stats.pct}% · ${escapeHtml(stats.grade.label)})</span>
+        </div>
+        <div class="quiz-schema-grid">
+          ${items.map((item, idx) => {
+            const val = quizAnswers[item.qi];
+            const ok = isQuizItemCorrect(item, val);
+            let ansSummary = '';
+            let kindLabel = '';
+            if (item.type === 'match') {
+              kindLabel = 'Padanan';
+              ansSummary = (item.pairs || []).map((p, pi) => `${pi + 1}) ${p.prompt} → ${p.match}`).join(' | ');
+            } else if (item.type === 'tf') {
+              kindLabel = 'Betul/Salah';
+              ansSummary = (item.statements || []).map((s, si) => `${si + 1}) ${s.answer ? 'BETUL' : 'SALAH'}`).join(' · ');
+            } else if (item.type === 'multi') {
+              kindLabel = 'Multi';
+              const opts = item.options || [];
+              ansSummary = [...(item.answers || [])].sort((a, b) => a - b).map(i => `${String.fromCharCode(65 + i)}) ${opts[i] || ''}`).join(' ; ');
+            } else if (item.type === 'fill') {
+              kindLabel = 'Isian';
+              ansSummary = (item.blanks || []).map((b, bi) => `(${bi + 1}) ${(b.options || [])[b.answer] || ''}`).join(' ; ');
+            } else {
+              const opts = item.options || item.opts || [];
+              const targetAns = typeof item.answer === 'number' ? item.answer : item.ans;
+              kindLabel = String.fromCharCode(65 + targetAns);
+              ansSummary = opts[targetAns] || '';
+            }
+            return `
+              <div class="quiz-schema-row ${ok ? 'is-ok' : 'is-err'}">
+                <div class="qsr-top">
+                  <span>S${idx + 1} · Ruj. ${escapeHtml(item.subRef || '')}</span>
+                  <span>${ok ? '✓ Tepat' : '✗ Kurang Tepat'} · ${kindLabel}</span>
+                </div>
+                <div class="qsr-ans">${escapeHtml(ansSummary)}</div>
+                <div class="qsr-exp">${formatInlineHtml(item.explain || item.exp || '')}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function openQuizLockPopup(items, stats, setTitle, scrollSelector) {
+    const body = $('quizLockModalBody');
+    const modal = $('quizLockModal');
+    if (!body || !modal) return;
+    const remaining = Math.max(0, stats.total - stats.answered);
+    const firstUnanswered = items.find(it => !isQuizItemAnswered(it, quizAnswers[it.qi]));
+    const firstUnIdx = firstUnanswered ? items.indexOf(firstUnanswered) + 1 : 1;
+
+    body.innerHTML = `
+      <div class="quiz-lock-box">
+        <p class="quiz-lock-lead">Lengkapkan kesemua ${stats.total} soalan dalam <em>${escapeHtml(setTitle)}</em> terlebih dahulu untuk membuka Skema Jawapan.</p>
+        <p class="quiz-lock-sub">
+          Untuk menjaga mutu ulang kaji kendiri, Skema Jawapan dikunci sehingga setiap soalan dijawab.
+          Anda kini telah menjawab <strong>${stats.answered} daripada ${stats.total}</strong> soalan — berbaki <strong>${remaining} soalan lagi</strong>.
+        </p>
+        <div class="quiz-lock-prog">
+          Kemajuan Semasa: <strong>${stats.progressPct}%</strong> · Bermula daripada <strong>Soalan ${firstUnIdx}</strong>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+          ${scrollSelector ? '<button type="button" class="btn-primary" id="jumpFirstUnansweredBtn">Teruskan Menjawab</button>' : ''}
+          <button type="button" class="btn-outline" id="dismissQuizLockBtn">Faham &amp; Tutup</button>
+        </div>
+      </div>
+    `;
+    modal.querySelector('#dismissQuizLockBtn')?.addEventListener('click', () => modal.close());
+    modal.querySelector('#jumpFirstUnansweredBtn')?.addEventListener('click', () => {
+      modal.close();
+      const targetEl = document.querySelector(scrollSelector);
+      if (targetEl) {
+        const cardEl = targetEl.querySelectorAll('.quiz-card')[firstUnIdx - 1];
+        scrollToElementTop(cardEl || targetEl, 'smooth');
+      }
+    });
+    modal.showModal();
+  }
+
+  function bindQuizInteractiveEvents(rootEl, rerenderFn) {
+    if (!rootEl) return;
+    const getQuizItem = qi => ((DATA.quiz || [])[qi] ? { ...(DATA.quiz || [])[qi], qi } : null);
+
+    rootEl.querySelectorAll('.quiz-opt:not(.is-multi-opt)').forEach(btn => {
       btn.addEventListener('click', () => {
-        quizState.set(Number(btn.dataset.qi), Number(btn.dataset.oi));
-        renderQuiz();
+        quizAnswers[Number(btn.dataset.qi)] = Number(btn.dataset.oi);
+        persistQuizAnswers();
+        rerenderFn();
       });
     });
-    updateScore();
+
+    rootEl.querySelectorAll('[data-multi-opt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.qi);
+        const oi = Number(btn.dataset.oi);
+        const item = getQuizItem(qi);
+        if (!item || isQuizItemAnswered(item, quizAnswers[qi])) return;
+        const draft = getMultiDraft(item);
+        const idx = draft.selected.indexOf(oi);
+        if (idx >= 0) draft.selected.splice(idx, 1);
+        else draft.selected.push(oi);
+        quizMultiDraft[qi] = { selected: draft.selected };
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-multi-submit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.multiSubmit);
+        const item = getQuizItem(qi);
+        if (!item) return;
+        const draft = getMultiDraft(item);
+        if (!draft.selected.length) return;
+        quizAnswers[qi] = { selected: [...draft.selected].sort((a, b) => a - b) };
+        delete quizMultiDraft[qi];
+        persistQuizAnswers();
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-multi-clear]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        delete quizMultiDraft[Number(btn.dataset.multiClear)];
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-fill-select]').forEach(sel => {
+      sel.addEventListener('change', () => {
+        const qi = Number(sel.dataset.qi);
+        const bi = Number(sel.dataset.blank);
+        const item = getQuizItem(qi);
+        if (!item || isQuizItemAnswered(item, quizAnswers[qi])) return;
+        const draft = getFillDraft(item);
+        const valNum = Number(sel.value);
+        draft.choices[bi] = valNum >= 0 ? valNum : null;
+        quizFillDraft[qi] = { choices: draft.choices };
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-fill-submit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.fillSubmit);
+        const item = getQuizItem(qi);
+        if (!item) return;
+        const draft = getFillDraft(item);
+        if (draft.choices.some(c => typeof c !== 'number' || c < 0)) return;
+        quizAnswers[qi] = { choices: [...draft.choices] };
+        delete quizFillDraft[qi];
+        persistQuizAnswers();
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-fill-clear]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        delete quizFillDraft[Number(btn.dataset.fillClear)];
+        rerenderFn();
+      });
+    });
+
+    const placeChoiceIntoSlot = (qi, slotIdx, choiceText, fromSlot = null) => {
+      const item = getQuizItem(qi);
+      if (!item || isQuizItemAnswered(item, quizAnswers[qi])) return;
+      const draft = getMatchDraft(item);
+      const slots = [...draft.slots];
+      if (fromSlot !== null && fromSlot !== slotIdx) {
+        const existingTarget = slots[slotIdx] || null;
+        slots[slotIdx] = choiceText;
+        slots[fromSlot] = existingTarget;
+      } else {
+        const prevIdx = slots.indexOf(choiceText);
+        if (prevIdx >= 0) slots[prevIdx] = null;
+        slots[slotIdx] = choiceText;
+      }
+      quizMatchDraft[qi] = { slots, selectedChoice: null };
+      rerenderFn();
+    };
+
+    rootEl.querySelectorAll('[data-match-chip]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.qi);
+        const item = getQuizItem(qi);
+        if (!item || isQuizItemAnswered(item, quizAnswers[qi])) return;
+        const draft = getMatchDraft(item);
+        const ch = btn.dataset.choice;
+        quizMatchDraft[qi] = { slots: draft.slots, selectedChoice: draft.selectedChoice === ch ? null : ch };
+        rerenderFn();
+      });
+      btn.addEventListener('dragstart', e => {
+        const qi = Number(btn.dataset.qi);
+        e.dataTransfer?.setData('text/plain', JSON.stringify({ qi, choice: btn.dataset.choice, fromSlot: null }));
+      });
+    });
+
+    rootEl.querySelectorAll('[data-match-slot-btn]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.qi);
+        const slotIdx = Number(btn.dataset.slot);
+        const item = getQuizItem(qi);
+        if (!item || isQuizItemAnswered(item, quizAnswers[qi])) return;
+        const draft = getMatchDraft(item);
+        if (draft.selectedChoice) {
+          placeChoiceIntoSlot(qi, slotIdx, draft.selectedChoice, null);
+        } else {
+          const bankEl = rootEl.querySelector(`[data-match-bank="${qi}"]`);
+          if (bankEl) {
+            bankEl.classList.add('is-nudge');
+            setTimeout(() => bankEl.classList.remove('is-nudge'), 650);
+          }
+        }
+      });
+    });
+
+    rootEl.querySelectorAll('[data-match-placed]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.qi);
+        const slotIdx = Number(btn.dataset.slot);
+        const item = getQuizItem(qi);
+        if (!item || isQuizItemAnswered(item, quizAnswers[qi])) return;
+        const draft = getMatchDraft(item);
+        if (draft.selectedChoice) {
+          placeChoiceIntoSlot(qi, slotIdx, draft.selectedChoice, null);
+        } else {
+          const slots = [...draft.slots];
+          slots[slotIdx] = null;
+          quizMatchDraft[qi] = { slots, selectedChoice: null };
+          rerenderFn();
+        }
+      });
+      btn.addEventListener('dragstart', e => {
+        const qi = Number(btn.dataset.qi);
+        const slotIdx = Number(btn.dataset.slot);
+        e.dataTransfer?.setData('text/plain', JSON.stringify({ qi, choice: btn.dataset.choice, fromSlot: slotIdx }));
+      });
+    });
+
+    rootEl.querySelectorAll('[data-match-dropzone]').forEach(zone => {
+      zone.addEventListener('dragover', e => e.preventDefault());
+      zone.addEventListener('drop', e => {
+        e.preventDefault();
+        try {
+          const data = JSON.parse(e.dataTransfer?.getData('text/plain') || '{}');
+          const qi = Number(zone.dataset.qi);
+          const slotIdx = Number(zone.dataset.slot);
+          if (data.qi === qi && typeof data.choice === 'string') {
+            placeChoiceIntoSlot(qi, slotIdx, data.choice, typeof data.fromSlot === 'number' ? data.fromSlot : null);
+          }
+        } catch {}
+      });
+    });
+
+    rootEl.querySelectorAll('[data-match-submit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.matchSubmit);
+        const item = getQuizItem(qi);
+        if (!item) return;
+        const draft = getMatchDraft(item);
+        if (draft.slots.some(s => !s)) return;
+        quizAnswers[qi] = { slots: [...draft.slots] };
+        delete quizMatchDraft[qi];
+        persistQuizAnswers();
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-match-clear]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        delete quizMatchDraft[Number(btn.dataset.matchClear)];
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-tf-pick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.qi);
+        const rowIdx = Number(btn.dataset.row);
+        const valBool = btn.dataset.val === 'true';
+        const item = getQuizItem(qi);
+        if (!item || isQuizItemAnswered(item, quizAnswers[qi])) return;
+        const draft = getTfDraft(item);
+        draft.choices[rowIdx] = valBool;
+        quizTfDraft[qi] = { choices: draft.choices };
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-tf-submit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qi = Number(btn.dataset.tfSubmit);
+        const item = getQuizItem(qi);
+        if (!item) return;
+        const draft = getTfDraft(item);
+        if (draft.choices.some(c => typeof c !== 'boolean')) return;
+        quizAnswers[qi] = { choices: [...draft.choices] };
+        delete quizTfDraft[qi];
+        persistQuizAnswers();
+        rerenderFn();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-tf-clear]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        delete quizTfDraft[Number(btn.dataset.tfClear)];
+        rerenderFn();
+      });
+    });
+  }
+
+  function renderChapterEndQuizSection(ch) {
+    const groupMeta = QUIZ_GROUPS.find(g => g.id === ch.id);
+    if (!groupMeta) return '';
+    const items = getIndexedQuizItems(ch.id);
+    if (!items.length) return '';
+    const stats = computeQuizStats(items);
+    const isComplete = stats.total > 0 && stats.answered >= stats.total;
+    if (!isComplete && readerQuizSchema) readerQuizSchema = false;
+
+    const schemaSheet = isComplete && readerQuizSchema
+      ? renderQuizSchemaSheetHtml(items, stats, groupMeta.label)
+      : '';
+
+    return `
+      <section class="chapter-end-quiz-box" aria-label="Kuiz Kefahaman Akhir Bab">
+        <div class="chapter-end-quiz-head">
+          <div>
+            <span class="quiz-q-pill" style="margin-bottom:4px;">UJIAN PENGUKUHAN AKHIR BAB · 5 JENIS SOALAN</span>
+            <h3>${escapeHtml(groupMeta.label)}</h3>
+            <p>Dijawab: <strong>${stats.answered} / ${stats.total}</strong> · Markah: <strong>${stats.correct} / ${stats.total} (${stats.pct}%)</strong> · Gred: <strong>${escapeHtml(stats.grade.label)}</strong></p>
+          </div>
+          <div class="filter-row">
+            <span class="score-pill">${stats.correct} / ${stats.total} (${stats.pct}%)</span>
+            <button type="button" class="${isComplete ? (readerQuizSchema ? 'btn-primary' : 'btn-outline') : 'btn-outline is-locked'}" data-rquiz-schema="true" aria-disabled="${isComplete ? 'false' : 'true'}">${isComplete ? (readerQuizSchema ? 'Tutup Skema' : 'Skema Jawapan') : `🔒 Skema (${stats.answered}/${stats.total})`}</button>
+            <button type="button" class="btn-outline" data-rquiz-reset="${ch.id}">Ulang Bab Ini</button>
+            <button type="button" class="btn-primary" data-rquiz-open="${ch.id}">Buka di Tab Kuiz</button>
+          </div>
+        </div>
+        ${schemaSheet}
+        <div class="quiz-list">
+          ${items.map((item, idx) => renderQuizCardHtml(item, idx + 1, isComplete && readerQuizSchema)).join('')}
+        </div>
+      </section>
+    `;
+  }
+
+  function bindReaderQuizEvents(bodyEl, ch) {
+    const groupMeta = QUIZ_GROUPS.find(g => g.id === ch.id);
+    if (!groupMeta) return;
+    const items = getIndexedQuizItems(ch.id);
+    const stats = computeQuizStats(items);
+    const isComplete = stats.total > 0 && stats.answered >= stats.total;
+
+    bodyEl.querySelector('[data-rquiz-schema]')?.addEventListener('click', () => {
+      if (!isComplete) {
+        openQuizLockPopup(items, stats, groupMeta.label, '.chapter-end-quiz-box .quiz-list');
+        return;
+      }
+      readerQuizSchema = !readerQuizSchema;
+      const keepY = window.scrollY;
+      loadPosition(curChIdx, curStIdx, false);
+      renderQuiz();
+      window.scrollTo({ top: keepY, behavior: 'instant' });
+    });
+
+    bodyEl.querySelector('[data-rquiz-reset]')?.addEventListener('click', () => {
+      items.forEach(it => {
+        delete quizAnswers[it.qi];
+        delete quizMatchDraft[it.qi];
+        delete quizTfDraft[it.qi];
+        delete quizMultiDraft[it.qi];
+        delete quizFillDraft[it.qi];
+      });
+      readerQuizSchema = false;
+      persistQuizAnswers();
+      const keepY = window.scrollY;
+      loadPosition(curChIdx, curStIdx, false);
+      renderQuiz();
+      window.scrollTo({ top: keepY, behavior: 'instant' });
+    });
+
+    bodyEl.querySelector('[data-rquiz-open]')?.addEventListener('click', () => {
+      quizGroup = ch.id;
+      quizShowQuestions = true;
+      try { localStorage.setItem(STORE.quizGroup, quizGroup); } catch {}
+      switchTab('quiz');
+      renderQuiz();
+      scrollToElementTop($('panel-quiz'), 'smooth');
+    });
+
+    bindQuizInteractiveEvents(bodyEl.querySelector('.chapter-end-quiz-box'), () => {
+      const keepY = window.scrollY;
+      loadPosition(curChIdx, curStIdx, false);
+      renderQuiz();
+      window.scrollTo({ top: keepY, behavior: 'instant' });
+    });
+  }
+
+  function renderQuiz() {
+    const allItems = getIndexedQuizItems('all');
+    const allStats = computeQuizStats(allItems);
+    const scorePill = $('quizScorePill');
+    if (scorePill) scorePill.textContent = `Keseluruhan: ${allStats.correct} / ${allStats.total} (${allStats.pct}%)`;
+
+    const dash = $('quizDashboard');
+    if (dash) {
+      dash.innerHTML = QUIZ_GROUPS.map(g => {
+        const gItems = getIndexedQuizItems(g.id);
+        const st = computeQuizStats(gItems);
+        const isActive = quizShowQuestions && quizGroup === g.id;
+        return `
+          <button type="button" class="quiz-dash-card ${isActive ? 'active' : ''}" data-dash-group="${g.id}">
+            <div class="qdc-top">
+              <span class="qdc-tag">${escapeHtml(g.short)}</span>
+              <span class="qdc-pct">${st.pct}%</span>
+            </div>
+            <div class="qdc-title">${escapeHtml(g.label)}</div>
+            <div class="qdc-meta">
+              <span>${st.correct} / ${st.total} betul</span>
+              <span>Dijawab: ${st.answered}/${st.total}</span>
+            </div>
+            <div class="qdc-bar"><div class="qdc-bar-fill" style="width:${st.progressPct}%"></div></div>
+          </button>
+        `;
+      }).join('') + `
+        <button type="button" class="quiz-dash-card ${quizShowQuestions && quizGroup === 'all' ? 'active' : ''}" data-dash-group="all">
+          <div class="qdc-top">
+            <span class="qdc-tag">Semua Bab</span>
+            <span class="qdc-pct">${allStats.pct}%</span>
+          </div>
+          <div class="qdc-title">Ujian Menyeluruh Kitab (${allStats.total} Soalan · 5 Jenis)</div>
+          <div class="qdc-meta">
+            <span>${allStats.correct} / ${allStats.total} betul</span>
+            <span>Dijawab: ${allStats.answered}/${allStats.total}</span>
+          </div>
+          <div class="qdc-bar"><div class="qdc-bar-fill" style="width:${allStats.progressPct}%"></div></div>
+        </button>
+      `;
+
+      dash.querySelectorAll('[data-dash-group]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          quizGroup = btn.dataset.dashGroup;
+          quizShowQuestions = true;
+          quizRevealSchema = false;
+          try { localStorage.setItem(STORE.quizGroup, quizGroup); } catch {}
+          renderQuiz();
+        });
+      });
+    }
+
+    const activeMetaObj = QUIZ_GROUPS.find(g => g.id === quizGroup) || {
+      id: 'all',
+      label: `Kesemua 8 Bahagian (${allStats.total} Soalan · 5 Jenis)`,
+    };
+    const items = getIndexedQuizItems(quizGroup);
+    const stats = computeQuizStats(items);
+    const isComplete = stats.total > 0 && stats.answered >= stats.total;
+    if (!isComplete && quizRevealSchema) quizRevealSchema = false;
+
+    const schemaBtn = $('btnQuizSchemaToggle');
+    if (schemaBtn) {
+      if (!quizShowQuestions || !isComplete) {
+        schemaBtn.className = 'btn-outline is-locked';
+        schemaBtn.setAttribute('aria-disabled', 'true');
+        schemaBtn.setAttribute('aria-pressed', 'false');
+        schemaBtn.textContent = quizShowQuestions ? `🔒 Skema Jawapan (${stats.answered}/${stats.total})` : '🔒 Skema Jawapan';
+      } else {
+        schemaBtn.className = quizRevealSchema ? 'btn-primary' : 'btn-outline';
+        schemaBtn.setAttribute('aria-disabled', 'false');
+        schemaBtn.setAttribute('aria-pressed', quizRevealSchema ? 'true' : 'false');
+        schemaBtn.textContent = quizRevealSchema ? 'Tutup Skema Jawapan' : '🔓 Buka Skema Jawapan';
+      }
+    }
+
+    const activeMetaEl = $('quizActiveMeta');
+    if (activeMetaEl) {
+      if (!quizShowQuestions) {
+        activeMetaEl.innerHTML = '';
+      } else {
+        activeMetaEl.innerHTML = `
+          <div class="quiz-active-summary">
+            <div class="qas-left">
+              <h3>${escapeHtml(activeMetaObj.label)}</h3>
+              <p>Kemajuan: <strong>${stats.answered} / ${stats.total}</strong> soalan dijawab (${stats.progressPct}%) · Skor betul: <strong>${stats.correct} / ${stats.total}</strong></p>
+            </div>
+            <div class="qas-metrics">
+              <div class="qas-pct-box">
+                <strong>${stats.pct}%</strong>
+                <span>${stats.correct}/${stats.total} betul</span>
+              </div>
+              <span class="qas-grade ${stats.grade.cls}">${escapeHtml(stats.grade.label)}</span>
+              <button type="button" class="btn-outline" id="resetActiveQuizGroupBtn">Ulang Set Ini</button>
+            </div>
+          </div>
+        `;
+        activeMetaEl.querySelector('#resetActiveQuizGroupBtn')?.addEventListener('click', () => {
+          items.forEach(it => {
+            delete quizAnswers[it.qi];
+            delete quizMatchDraft[it.qi];
+            delete quizTfDraft[it.qi];
+            delete quizMultiDraft[it.qi];
+            delete quizFillDraft[it.qi];
+          });
+          quizRevealSchema = false;
+          persistQuizAnswers();
+          renderQuiz();
+          loadPosition(curChIdx, curStIdx, false);
+        });
+      }
+    }
+
+    const mount = $('quizMount');
+    if (!mount) return;
+    if (!quizShowQuestions) {
+      mount.innerHTML = '<p class="quiz-empty-hint">Pilih mana-mana kad bab di atas untuk mula menjawab 5 jenis soalan kuiz (MCQ Tunggal, Multi Jawapan, Padanan A–B, Betul/Salah &amp; Isi Tempat Kosong).</p>';
+      return;
+    }
+
+    const schemaSheet = isComplete && quizRevealSchema
+      ? renderQuizSchemaSheetHtml(items, stats, activeMetaObj.label)
+      : '';
+
+    mount.innerHTML = `
+      ${schemaSheet}
+      ${items.map((item, idx) => renderQuizCardHtml(item, idx + 1, isComplete && quizRevealSchema)).join('')}
+    `;
+
+    bindQuizInteractiveEvents(mount, () => {
+      const keepY = window.scrollY;
+      renderQuiz();
+      const ch = DATA.chapters[curChIdx];
+      if (ch && (viewMode === 'chapter' || curStIdx === ch.subtopics.length - 1)) loadPosition(curChIdx, curStIdx, false);
+      window.scrollTo({ top: keepY, behavior: 'instant' });
+    });
   }
 
   // ── TAB 8: FOOTNOTES MASTER ─────────────────────────────────────────────
@@ -1221,6 +2187,7 @@
     ['copy', 'cut', 'contextmenu', 'dragstart'].forEach((evt) => {
       document.addEventListener(evt, (e) => {
         if (allowProgrammaticCopy || isEditableTarget(e.target)) return;
+        if (evt === 'dragstart' && e.target instanceof Element && e.target.closest('[draggable="true"]')) return;
         e.preventDefault();
         if (evt === 'copy' || evt === 'cut' || evt === 'contextmenu') {
           showToast(protectedMsg);
@@ -1357,14 +2324,40 @@
     }
 
     $('btnResetQuiz').addEventListener('click', () => {
-      quizState.clear();
+      quizAnswers = {};
+      quizMatchDraft = {};
+      quizTfDraft = {};
+      quizMultiDraft = {};
+      quizFillDraft = {};
+      quizRevealSchema = false;
+      readerQuizSchema = false;
+      persistQuizAnswers();
       renderQuiz();
-      showToast('Kuiz diset semula.');
+      loadPosition(curChIdx, curStIdx, false);
+      showToast('Semua jawapan kuiz telah diset semula.');
+    });
+    $('closeQuizLockModal')?.addEventListener('click', () => $('quizLockModal')?.close());
+    $('btnQuizSchemaToggle')?.addEventListener('click', () => {
+      if (!quizShowQuestions) {
+        const allItems = getIndexedQuizItems('all');
+        openQuizLockPopup(allItems, computeQuizStats(allItems), 'Keseluruhan Kuiz', '');
+        return;
+      }
+      const items = getIndexedQuizItems(quizGroup);
+      const stats = computeQuizStats(items);
+      const isComplete = stats.total > 0 && stats.answered >= stats.total;
+      if (!isComplete) {
+        const activeMetaObj = QUIZ_GROUPS.find(g => g.id === quizGroup) || { label: 'Semua Bab' };
+        openQuizLockPopup(items, stats, activeMetaObj.label, '#quizMount');
+        return;
+      }
+      quizRevealSchema = !quizRevealSchema;
+      renderQuiz();
     });
 
     // Backdrop close for all dialogs
-    for (const dlgId of ['fnDialog', 'bmDialog', 'imgDialog']) {
-      $(dlgId).addEventListener('click', e => {
+    for (const dlgId of ['fnDialog', 'bmDialog', 'imgDialog', 'quizLockModal']) {
+      $(dlgId)?.addEventListener('click', e => {
         if (e.target === $(dlgId)) $(dlgId).close();
       });
     }
