@@ -21,9 +21,9 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=18_quiz5jenis">
-  <script defer src="./data.js?v=18_quiz5jenis"></script>
-  <script defer src="./app.js?v=18_quiz5jenis"></script>
+  <link rel="stylesheet" href="./styles.css?v=19_translit">
+  <script defer src="./data.js?v=19_translit"></script>
+  <script defer src="./app.js?v=19_translit"></script>
 </head>
 <body>
   <header class="topbar">
@@ -36,6 +36,7 @@
         </div>
       </div>
       <div class="top-actions">
+        <button type="button" class="icon-btn btn-translit-pill" id="openTranslitBtn" title="Panduan Kaedah Transliterasi Arab–Rumi Aplikasi" aria-label="Buka Kaedah Transliterasi Arab–Rumi"><svg style="width:15px;height:15px;vertical-align:-2px;margin-right:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span>Transliterasi</span></button>
         <button type="button" class="icon-btn" id="btnBookmarksModal" title="Senarai subtajuk ditanda (★)" aria-label="Senarai Penanda">★ <span id="bmCountBadge">0</span></button>
         <button type="button" class="icon-btn" id="btnFontDec" title="Kecilkan teks bacaan" aria-label="Kecilkan teks">A-</button>
         <button type="button" class="icon-btn" id="btnFontInc" title="Besarkan teks bacaan" aria-label="Besarkan teks">A+</button>
@@ -63,7 +64,7 @@
       <div class="hero-card">
         <div class="hero-photo-bg" aria-hidden="true"></div>
         <div class="hero-ar" lang="ar" dir="rtl">رُؤًى تَخْطِيطِيَّةٌ · هَمْسٌ صَرِيحٌ وَأَذَانٌ فَصِيحٌ مَعاً</div>
-        <p class="hero-sub">Karya Asal: <strong>Syeikh Muhammad Ahmad al-Rasyid <em>rahimahullah</em></strong> · Siri Menghidupkan Semula Fikah Dakwah</p>
+        <p class="hero-sub">Karya Asal: <strong>Syeikh Muḥammad Aḥmad al-Rāsyid <em>raḥimahullāh</em></strong> · Siri Menghidupkan Semula Fikah Dakwah</p>
         <p class="hero-credit">Suntingan dan susunan web-PWA oleh: <strong>@Nagieb.SY</strong></p>
         <div class="stats-strip" id="heroStats"></div>
       </div>
@@ -295,10 +296,23 @@
     <div class="fn-dialog-body" id="quizLockModalBody"></div>
   </dialog>
 
+  <!-- MODAL KAEDAH TRANSLITERASI -->
+  <dialog id="translitModal" class="fn-dialog translit-dialog" aria-labelledby="translitModalTitle">
+    <div class="fn-dialog-head">
+      <strong id="translitModalTitle">Kaedah Transliterasi Arab–Rumi Aplikasi</strong>
+      <button class="icon-btn dialog-close" id="closeTranslitModal" type="button" aria-label="Tutup">✕</button>
+    </div>
+    <div class="fn-dialog-body translit-modal-body" id="translitModalBody"></div>
+    <div class="translit-dialog-foot">
+      <span class="translit-foot-note">Piawaian Akademik · JAKIM / DBP — <em>Ru’an Takhṭīṭiyyah</em></span>
+      <button type="button" class="fq-btn primary" id="footerCloseTranslitModal">✕ Tutup</button>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <footer class="site-footer">
-    <p><strong>Wawasan-Wawasan Perancangan Strategik Dakwah</strong> (<em>Ru’an Takhṭīṭiyyah</em>) · Karya Syeikh Muhammad Ahmad al-Rasyid <em>rahimahullah</em></p>
+    <p><strong>Wawasan-Wawasan Perancangan Strategik Dakwah</strong> (<em>Ru’an Takhṭīṭiyyah</em>) · Karya Syeikh Muḥammad Aḥmad al-Rāsyid <em>raḥimahullāh</em></p>
     <p class="footer-credit">Suntingan dan susunan web-PWA oleh: <strong>@Nagieb.SY</strong></p>
     <p class="muted">Edisi Sempurna Dwibahasa Arab–Melayu · Ummah Fadhilah, Kuasa Nasional &amp; Peradaban Baru Islam (PBI)</p>
   </footer>
