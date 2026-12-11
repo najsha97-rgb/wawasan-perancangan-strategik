@@ -28,11 +28,16 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
-        <img src="./icons/icon.svg" alt="" width="38" height="38" class="brand-icon">
-        <div class="brand-text">
-          <div class="brand-ar" lang="ar" dir="rtl">رُؤًى تَخْطِيطِيَّةٌ</div>
-          <h1 class="brand-title">Wawasan Perancangan Strategik Dakwah</h1>
+      <div class="topbar-start">
+        <button type="button" id="headerMenuBtn" class="header-menu-btn mobile-only" aria-label="Buka Menu Kandungan &amp; Navigasi" title="Buka Menu Kandungan (Bab &amp; 51 Subtajuk)" aria-expanded="false" aria-controls="readerSidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="brand">
+          <img src="./icons/icon.svg" alt="" width="38" height="38" class="brand-icon">
+          <div class="brand-text">
+            <div class="brand-ar" lang="ar" dir="rtl">رُؤًى تَخْطِيطِيَّةٌ</div>
+            <h1 class="brand-title">Wawasan Perancangan Strategik Dakwah</h1>
+          </div>
         </div>
       </div>
       <div class="top-actions">
@@ -79,6 +84,26 @@
       <div class="reader-layout">
         <aside class="chapter-sidebar collapsed-mobile" id="readerSidebar" aria-label="Menu skroll bab dan subtajuk">
           <div class="sidebar-card">
+            <div class="drawer-title-bar drawer-mobile-only">
+              <div class="drawer-brand-mini">
+                <img src="./icons/icon.svg" alt="" class="drawer-brand-logo" width="28" height="28">
+                <div>
+                  <div class="drawer-title-main">Menu &amp; Kandungan</div>
+                  <div class="drawer-title-sub">Ru’an Takhṭīṭiyyah · 51 Subtajuk</div>
+                </div>
+              </div>
+              <button type="button" id="closeSidebarBtn" class="icon-btn dialog-close drawer-close-btn mobile-only" aria-label="Tutup Menu">✕</button>
+            </div>
+            <nav class="drawer-nav-tabs drawer-mobile-only" aria-label="Navigasi Pantas Modul">
+              <button type="button" class="drawer-tab-btn active" data-tab="reader" aria-current="page">📖 Pembaca Kitab (51)</button>
+              <button type="button" class="drawer-tab-btn" data-tab="infographics">📊 Infografik (2+8)</button>
+              <button type="button" class="drawer-tab-btn" data-tab="summaries">🗂️ Ringkasan (51)</button>
+              <button type="button" class="drawer-tab-btn" data-tab="quotes">✨ Mutiara Kata (30)</button>
+              <button type="button" class="drawer-tab-btn" data-tab="glossary">📚 Glosari (30)</button>
+              <button type="button" class="drawer-tab-btn" data-tab="ufpbi">🏛️ Ummah Fadhilah &amp; PBI</button>
+              <button type="button" class="drawer-tab-btn" data-tab="quiz">📝 Kuiz (80)</button>
+              <button type="button" class="drawer-tab-btn" data-tab="footnotes">📎 Nota Kaki &amp; Ringkasan</button>
+            </nav>
             <div class="sidebar-head">
               <strong>Kandungan &amp; Subtajuk (51)</strong>
               <span class="badge-pill" id="bookmarkBadge" hidden>★ 0</span>
@@ -92,6 +117,7 @@
             <ul class="chapter-list" id="chapterList"></ul>
           </div>
         </aside>
+        <div id="sidebarBackdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
 
         <article class="reader-article" id="readerArticle">
           <div class="article-toolbar">
