@@ -350,13 +350,13 @@
     const parts = cleaned.split(/(?<=[.!?؟،؛:])\s+/);
     const out = [];
     for (const p of parts) {
-      if (p.length <= 210) {
+      if (p.length <= 155) {
         out.push(p);
       } else {
         const words = p.split(' ');
         let buf = '';
         for (const w of words) {
-          if ((buf + ' ' + w).length > 200) {
+          if ((buf + ' ' + w).length > 150) {
             if (buf) out.push(buf.trim());
             buf = w;
           } else {
@@ -375,15 +375,11 @@
       return;
     }
     const voice = pickArabicVoice();
-    if (!voice) {
-      showToast('Suara Arab (ar-SA) belum ditemui. Cuba Microsoft Edge atau pasang pek bahasa Arab Windows.');
-      return;
-    }
     let currentArabicUtterance = null;
     const synth = window.speechSynthesis;
     const wasBusy = synth.speaking || synth.pending;
     stopArabicSpeech();
-    const isOnlineNeural = /online|natural/i.test(voice.name || '');
+    const isOnlineNeural = !!(voice && /online|natural/i.test(voice.name || ''));
     const chunks = texts.flatMap(t => splitSpeechChunks(t, isOnlineNeural));
     if (!chunks.length) return;
 
@@ -406,8 +402,8 @@
       const chunkText = chunks[idx++];
       const u = new SpeechSynthesisUtterance(chunkText);
       currentArabicUtterance = u;
-      u.voice = voice;
-      u.lang = voice.lang || 'ar-SA';
+      if (voice) u.voice = voice;
+      u.lang = (voice && voice.lang) ? voice.lang : 'ar-SA';
       u.rate = isBasmalahText(chunkText) ? Math.min(ttsRate, 0.88) : ttsRate;
       u.onend = next;
       u.onerror = e => {
@@ -415,15 +411,12 @@
         if (myId !== ttsSessionId) return;
         if (e && (e.error === 'canceled' || e.error === 'interrupted')) return;
         stopArabicSpeech();
+        showToast('Suara Arab gagal dimainkan. Sila aktifkan pek bahasa Arabic di Tetapan Teks-ke-Pertuturan peranti anda.');
       };
       try { if (synth.paused) synth.resume(); } catch {}
       synth.speak(u);
     };
-    if (wasBusy) {
-      setTimeout(next, 60);
-    } else {
-      next();
-    }
+    if (wasBusy) { setTimeout(next, 60); } else { next(); }
   }
 
   function renderVoiceBar() {

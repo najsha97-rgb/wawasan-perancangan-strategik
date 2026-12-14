@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wawasan-perancangan-v20-drawer';
+const CACHE_NAME = 'wawasan-perancangan-v20-drawer-tts4';
 const CORE_ASSETS = [
   './',
   './index.html',
