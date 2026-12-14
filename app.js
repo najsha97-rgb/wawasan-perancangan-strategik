@@ -411,7 +411,7 @@
         if (myId !== ttsSessionId) return;
         if (e && (e.error === 'canceled' || e.error === 'interrupted')) return;
         stopArabicSpeech();
-        showToast('Suara Arab gagal dimainkan. Sila aktifkan pek bahasa Arabic di Tetapan Teks-ke-Pertuturan peranti anda.');
+        showToast('Suara Arab gagal dimainkan. Guna Chrome, Firefox atau Edge (elak Samsung/Mi Browser) & aktifkan pek Arabic di Tetapan TTS telefon.');
       };
       try { if (synth.paused) synth.resume(); } catch {}
       synth.speak(u);
@@ -430,7 +430,7 @@
     }
     bar.hidden = false;
     if (!voices.length) {
-      bar.innerHTML = '<span>ℹ️ Untuk bacaan suara Arab Fusha (<em>ar-SA</em>), buka di <strong>Microsoft Edge</strong> atau aktifkan suara bahasa Arab pada peranti anda.</span>';
+      bar.innerHTML = '<span>ℹ️ Untuk bacaan Arab lancar, guna <strong>Chrome</strong>, <strong>Firefox</strong> atau <strong>Edge</strong> (<em>Samsung / Mi Browser</em> lazimnya menyekat TTS) &amp; aktifkan pek Arab di Tetapan peranti.</span>';
       return;
     }
     const opts = voices.map(v => {
