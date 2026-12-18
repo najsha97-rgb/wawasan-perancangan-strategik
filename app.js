@@ -869,8 +869,8 @@
     const nextPos = getAdjacentPos(1);
     $('btnPrevCh').disabled = $('btnPrevChBot').disabled = !prevPos;
     $('btnNextCh').disabled = $('btnNextChBot').disabled = !nextPos;
-    $('prevSubTitle').textContent = prevPos ? prevPos.label : 'Permulaan Kitab';
-    $('nextSubTitle').textContent = nextPos ? nextPos.label : 'Penghujung Kitab';
+    $('prevSubTitle').textContent = prevPos ? prevPos.label : 'Permulaan Buku';
+    $('nextSubTitle').textContent = nextPos ? nextPos.label : 'Penghujung Buku';
 
     // Render Reader Body (Single Subtopic by default, or Full Chapter if toggled)
     const headerHtml = `
@@ -1006,7 +1006,7 @@
       <div class="hero-card">
         <div class="hero-ar" lang="ar" dir="rtl">خَرِيطَةُ الرُّؤَى التَّخْطِيطِيَّةِ وَالتَّسَلْسُلِ الرَّقْمِيِّ</div>
         <h2 style="text-align:center;margin:0 0 6px;font-size:1.32rem">Infografik Visual Lampiran &amp; Aliran Penomboran Subtajuk</h2>
-        <p class="hero-sub">2 Poster Infografik Utama + 8 Modul Urutan &amp; Penomboran yang Dipautkan Terus kepada Bab dan Subtajuk Kitab</p>
+        <p class="hero-sub">2 Poster Infografik Utama + 8 Modul Urutan &amp; Penomboran yang Dipautkan Terus kepada Bab dan Subtajuk Buku</p>
       </div>
 
       <div class="section-head">
@@ -1098,7 +1098,7 @@
   function renderSummaries() {
     const execBox = $('execSummaryBox');
     execBox.innerHTML = `
-      <h3 style="margin-top:0;color:var(--navy)">Rumusan Eksekutif Keseluruhan Kitab</h3>
+      <h3 style="margin-top:0;color:var(--navy)">Rumusan Eksekutif Keseluruhan Buku</h3>
       ${DATA.executiveSummary.map(p => `<p>${formatInlineHtml(p)}</p>`).join('')}
       <div class="exec-pillars">
         ${DATA.executivePillars.map(p => `<div class="pillar-item"><strong>${escapeHtml(p.title)}</strong><p>${escapeHtml(p.desc)}</p></div>`).join('')}
@@ -1110,7 +1110,7 @@
     for (const ch of DATA.chapters) {
       sel.append(new Option(`${ch.title} (${ch.subtopics.length})`, ch.id));
     }
-    sel.append(new Option('📌 Rumusan Eksekutif Keseluruhan Kitab', 'exec'));
+    sel.append(new Option('📌 Rumusan Eksekutif Keseluruhan Buku', 'exec'));
 
     const draw = () => {
       const chId = sel.value;
@@ -1122,7 +1122,7 @@
         execBox.hidden = false;
         mount.hidden = true;
         mount.replaceChildren();
-        if (heading) heading.textContent = 'Rumusan Eksekutif Keseluruhan Kitab';
+        if (heading) heading.textContent = 'Rumusan Eksekutif Keseluruhan Buku';
         return;
       }
 
@@ -1254,6 +1254,9 @@
         <div class="hero-ar" lang="ar" dir="rtl">الأُمَّةُ الفَاضِلَةُ · القُوَّةُ الوَطَنِيَّةُ · الحَضَارَةُ الإِسْلَامِيَّةُ الجَدِيدَةُ</div>
         <h2 style="text-align:center;margin:0 0 6px;font-size:1.35rem">Sumbangan Ru’an Takhṭīṭiyyah kepada Ummah Fadhilah, Kuasa Nasional &amp; PBI</h2>
         <p class="hero-sub">${escapeHtml(uf.subtitle)}</p>
+        <div style="display:flex;justify-content:center;margin-top:12px;">
+          <a href="./Gagasan_Ummah_Fadhilah_Kuasa_Nasional_dan_PBI.pdf" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;background:var(--emerald);color:#ffffff;font-weight:700;font-size:0.88rem;text-decoration:none;">📕 Muat Turun Dokumen Am: Gagasan UM, KN &amp; PBI (.pdf · 425 KB)</a>
+        </div>
       </div>
 
       <section class="uf-card">
@@ -1262,7 +1265,7 @@
       </section>
 
       <section class="uf-card">
-        <h3 style="margin-top:0;color:var(--emerald)">2. Lima Teras Operasi Sumbangan Kitab</h3>
+        <h3 style="margin-top:0;color:var(--emerald)">2. Lima Teras Operasi Sumbangan Buku</h3>
         <div class="exec-pillars">
           ${uf.fivePillars.map(p => `
             <div class="pillar-item">
@@ -2206,7 +2209,7 @@
             <span class="qdc-tag">Semua Bab</span>
             <span class="qdc-pct">${allStats.pct}%</span>
           </div>
-          <div class="qdc-title">Ujian Menyeluruh Kitab (${allStats.total} Soalan · 5 Jenis)</div>
+          <div class="qdc-title">Ujian Menyeluruh Buku (${allStats.total} Soalan · 5 Jenis)</div>
           <div class="qdc-meta">
             <span>${allStats.correct} / ${allStats.total} betul</span>
             <span>Dijawab: ${allStats.answered}/${allStats.total}</span>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wawasan-perancangan-v20-drawer-r2';
+const CACHE_NAME = 'wawasan-perancangan-v20-drawer-r2-pbi-buku';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const CORE_ASSETS = [
   './fonts/amiri-latin-400.woff2',
   './fonts/amiri-latin-700.woff2',
   './js/baqarah-player.js?v=1',
+  './Gagasan_Ummah_Fadhilah_Kuasa_Nasional_dan_PBI.pdf',
 ];
 
 self.addEventListener('install', event => {

@@ -1883,7 +1883,7 @@ window.WAWASAN_DATA = {
           "blocks": [
             {
               "type": "p",
-              "text": "Seorang pendakwah barangkali mengharapkan buku ini memuatkan pelbagai perincian perancangan serta rumusan pengalaman yang mendorongnya melaksanakan sesuatu tindakan, atau mengingatkannya agar berwaspada daripada mendekati perkara tertentu. Namun, buku ini tidak menumpukan hal tersebut secara meluas. Sesiapa yang ingin memahami gambaran menyeluruh dalam perancangan dakwah berserta senarai tindakan yang diperlukan—sama ada kecil mahupun besar—kitab *al-Masār* yang terbit lebih suku abad lalu sudah memadai dan memperkayanya. Kitab itu telah meletakkan di hadapannya penamaan jenis-jenis aktiviti yang keseluruhannya membentuk suatu pelan yang lengkap."
+              "text": "Seorang pendakwah barangkali mengharapkan buku ini memuatkan pelbagai perincian perancangan serta rumusan pengalaman yang mendorongnya melaksanakan sesuatu tindakan, atau mengingatkannya agar berwaspada daripada mendekati perkara tertentu. Namun, buku ini tidak menumpukan hal tersebut secara meluas. Sesiapa yang ingin memahami gambaran menyeluruh dalam perancangan dakwah berserta senarai tindakan yang diperlukan—sama ada kecil mahupun besar—buku *al-Masār* yang terbit lebih suku abad lalu sudah memadai dan memperkayanya. Kitab itu telah meletakkan di hadapannya penamaan jenis-jenis aktiviti yang keseluruhannya membentuk suatu pelan yang lengkap."
             },
             {
               "type": "p",
@@ -4059,10 +4059,10 @@ window.WAWASAN_DATA = {
     }
   ],
   "executiveSummary": [
-    "Kitab Ru’an Takhṭīṭiyyah (Wawasan-Wawasan Perancangan Strategik Dakwah) karya Syeikh Muḥammad Aḥmad al-Rāsyid raḥimahullāh—terbitan pertama tahun 2006M—merupakan himpunan getaran hati dan pengalaman panjang seorang pemikir fiqh dakwah yang meletakkan garis panduan peralihan gerakan Islam daripada budaya kerja spontan (al-irtijal) kepada perancangan strategik yang berperadaban. Pada kulit hadapannya, penulis sendiri melukiskan sifat karya ini sebagai «bisikan yang terus terang dan seruan azan yang fasih secara serentak, ditujukan kepada seorang da‘i berwawasan peradaban serta bermetodologi dalam gaya dan wasilah».",
+    "Buku Ru’an Takhṭīṭiyyah (Wawasan-Wawasan Perancangan Strategik Dakwah) karya Syeikh Muḥammad Aḥmad al-Rāsyid raḥimahullāh—terbitan pertama tahun 2006M—merupakan himpunan getaran hati dan pengalaman panjang seorang pemikir fiqh dakwah yang meletakkan garis panduan peralihan gerakan Islam daripada budaya kerja spontan (al-irtijal) kepada perancangan strategik yang berperadaban. Pada kulit hadapannya, penulis sendiri melukiskan sifat karya ini sebagai «bisikan yang terus terang dan seruan azan yang fasih secara serentak, ditujukan kepada seorang da‘i berwawasan peradaban serta bermetodologi dalam gaya dan wasilah».",
     "Dalam trajektori evolusi intelektual al-Rāsyid, karya ini menduduki kedudukan jambatan strategik paling penting selepas Ṣinā‘at al-Ḥayāh (2004) dan sebelum Tanẓīr al-Taghyīr (2012). Jika Ṣinā‘at al-Ḥayāh membina watak jurutera kehidupan yang menggabungkan harta, ilmu, dan keindahan, maka Ru’an Takhṭīṭiyyah memperkasa mereka dengan seni perancangan strategik, institusi pembangunan, kepelbagaian mekanisme syūrā, serta kesiapsiagaan tadbir urus negara.",
     "Sepanjang Mukadimah, enam bab teras, dan renungan falsafah al-Samt di kulit belakang, al-Rāsyid menegaskan bahawa tarbiah akhlak semata-mata tidak memadai tanpa disokong oleh tarbiah perancangan. Beliau membentangkan kerangka «mukjizat kelompok», lima keistimewaan perancangan Islam yang membezakannya daripada teori korporat Barat, penolakan terhadap sikap mensucikan pelan (la qudsiyyah li khuttah), kritikan tuntas terhadap pemusatan kuasa (al-markaziyyah), serta pengiktirafan terhadap aset diaspora (al-hijrah) dan pemerkasaan kepimpinan pertengahan.",
-    "Kemuncak wawasan kitab ini terjelma pada seruan melahirkan «aliran baharu dalam amal Islam yang permulaannya ialah iman dan mihrab, manakala penghujungnya ialah mesin dan makmal». Al-Rasyid menggariskan pelan tindakan konkrit melalui pemisahan pasukan penyelidikan pembangunan yang zuhud daripada sayap pelaburan, penubuhan tiga majlis syūrā kepakaran (Majlis Perancangan, Majlis Pembangunan Menyeluruh, dan Majlis Syūrā Wanita), serta pembinaan Kabinet Bayangan (Hukumah Zill) berkapasiti seribu kader negara yang dididik oleh masjid sebelum universiti."
+    "Kemuncak wawasan buku ini terjelma pada seruan melahirkan «aliran baharu dalam amal Islam yang permulaannya ialah iman dan mihrab, manakala penghujungnya ialah mesin dan makmal». Al-Rasyid menggariskan pelan tindakan konkrit melalui pemisahan pasukan penyelidikan pembangunan yang zuhud daripada sayap pelaburan, penubuhan tiga majlis syūrā kepakaran (Majlis Perancangan, Majlis Pembangunan Menyeluruh, dan Majlis Syūrā Wanita), serta pembinaan Kabinet Bayangan (Hukumah Zill) berkapasiti seribu kader negara yang dididik oleh masjid sebelum universiti."
   ],
   "executivePillars": [
     {
@@ -4321,7 +4321,7 @@ window.WAWASAN_DATA = {
       "termAr": "الاِرْتِجَالُ",
       "translit": "Al-Irtijal",
       "standard": "Sikap Spontan / Terburu-buru",
-      "context": "Tindakan melulu tanpa perancangan, kajian data statistik, dialog ilmiah, atau kerangka metodologi yang jelas—penyakit utama yang ingin dirawat oleh kitab ini."
+      "context": "Tindakan melulu tanpa perancangan, kajian data statistik, dialog ilmiah, atau kerangka metodologi yang jelas—penyakit utama yang ingin dirawat oleh buku ini."
     },
     {
       "termAr": "التَّرْبِيَةُ التَّخْطِيطِيَّةُ",
@@ -4482,7 +4482,7 @@ window.WAWASAN_DATA = {
   ],
   "sumbanganUfPbi": {
     "subtitle": "Fasa Pemerkasaan Perancangan Strategik, Revolusi Mekanisme Syūrā & Persediaan Tadbir Urus Pembangunan",
-    "positioning": "Dalam trajektori enam fasa pemikiran harakiah Syeikh Muḥammad Aḥmad al-Rāsyid raḥimahullāh, kitab Ru’an Takhṭīṭiyyah (2006) menduduki fasa keempat yang paling kritikal—berdiri sejurus selepas Ṣinā‘at al-Ḥayāh (2004) dan sebelum kemuncak teorisasi perubahan sistemik dalam Tanẓīr al-Taghyīr (2012). Jika Ṣinā‘at al-Ḥayāh melahirkan kader jurutera kehidupan berbekalkan formula Harta + Ilmu + Keindahan, maka Ru’an Takhṭīṭiyyah menyediakan sistem saraf perancangan strategik, institusi penyelidikan pembangunan, pembaharuan syūrā kepakaran, serta Kabinet Bayangan (Hukumah Zill) agar gerakan Islam benar-benar layak menggalas amanah pemerintahan dan pembinaan tamadun.",
+    "positioning": "Dalam trajektori enam fasa pemikiran harakiah Syeikh Muḥammad Aḥmad al-Rāsyid raḥimahullāh, buku Ru’an Takhṭīṭiyyah (2006) menduduki fasa keempat yang paling kritikal—berdiri sejurus selepas Ṣinā‘at al-Ḥayāh (2004) dan sebelum kemuncak teorisasi perubahan sistemik dalam Tanẓīr al-Taghyīr (2012). Jika Ṣinā‘at al-Ḥayāh melahirkan kader jurutera kehidupan berbekalkan formula Harta + Ilmu + Keindahan, maka Ru’an Takhṭīṭiyyah menyediakan sistem saraf perancangan strategik, institusi penyelidikan pembangunan, pembaharuan syūrā kepakaran, serta Kabinet Bayangan (Hukumah Zill) agar gerakan Islam benar-benar layak menggalas amanah pemerintahan dan pembinaan tamadun.",
     "fivePillars": [
       {
         "title": "Teras 1: Paradigma Rohani-Metodologi & Mukjizat Kelompok",
@@ -4858,7 +4858,7 @@ window.WAWASAN_DATA = {
       "chapterGroup": "ch7_back",
       "subRef": "7.2",
       "type": "single",
-      "q": "Di manakah kedudukan strategik kitab *Ru’an Takhṭīṭiyyah* (2006) dalam trajektori pemikiran Syeikh Muḥammad Aḥmad al-Rāsyid menuju Peradaban Baru Islam (PBI)?",
+      "q": "Di manakah kedudukan strategik buku *Ru’an Takhṭīṭiyyah* (2006) dalam trajektori pemikiran Syeikh Muḥammad Aḥmad al-Rāsyid menuju Peradaban Baru Islam (PBI)?",
       "options": [
         "Karya terawal sebelum Tetralogi Asas (*Al-Munṭalaq* hingga *Al-Masār*).",
         "Fasa pemerkasaan perancangan strategik & tadbir urus pembangunan — menyambung *Ṣinā‘at al-Ḥayāh* (2004) sebelum kemuncak *Tanẓīr al-Taghyīr* (2012).",
@@ -6184,7 +6184,7 @@ window.WAWASAN_DATA = {
         "title": "Peta Induk Enam Bab Wawasan Perancangan (Ru’an Takhṭīṭiyyah)",
         "subtitle": "Rumusan visual aliran 6 bab utama daripada Ambisi & Mukjizat Kelompok hingga Mekanisme Dakwah Pembangunan dan Kabinet Bayangan.",
         "src": "./images/infografik-01-enam-bab.png",
-        "sourceRef": "Keseluruhan Kitab · Bab 1 hingga Bab 6",
+        "sourceRef": "Keseluruhan Buku · Bab 1 hingga Bab 6",
         "chIdx": 1,
         "stIdx": 0
       },
